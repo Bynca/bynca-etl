@@ -1,0 +1,18 @@
+[project]
+name = "egm-mini-etl"
+gcp_project_id = "project-4f993c8c-6133-4d5d-874"
+gcp_region = "europe-west8"
+github_repo = "Bynca/bynca-etl"
+github_branch = "main"
+
+[services]
+cloud_run_service = "egm-mini-etl-api"
+artifact_repo = "egm-mini-etl"
+scheduler_job = "egm-mini-etl-schedule"
+scheduler_cron = "*/15 * * * *"
+scheduler_timezone = "Europe/Rome"
+
+[runtime]
+queue_backend = "memory"
+store_backend = "sqlite"
+sqlite_path = "/tmp/egm_mini_etl.db"

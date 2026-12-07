@@ -1,0 +1,70 @@
+name: Lavoro per la factory
+description: Un'issue completa, che la factory può prendere in carico. Se manca qualcosa resta ferma in Triage.
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo
+      description: "Decide il percorso: bug → execute; enhancement → plan, execute; implementazione → think, plan, execute; analisi, architettura, decisione, spike → think. Architettura e decisione sono fondazioni: finché sono aperte, lo sviluppo della loro area aspetta."
+      options: [bug, implementazione, analisi, enhancement, architettura, decisione, spike]
+    validations:
+      required: true
+  - type: dropdown
+    id: priorita
+    attributes:
+      label: Priorità
+      description: P0 è la più alta. A parità di fase la factory prende prima la priorità più alta.
+      options: [P0, P1, P2, P3]
+    validations:
+      required: true
+  - type: textarea
+    id: descrizione
+    attributes:
+      label: Descrizione
+      description: Cosa non va oggi o cosa serve, dove si vede nel repository, e cosa ci si aspetta.
+    validations:
+      required: true
+  - type: textarea
+    id: criteri
+    attributes:
+      label: Criteri di accettazione
+      description: "Una voce per criterio, pochi e chiari. Puoi scriverli a parole: se manca «— prova: …» li traduce la factory in criteri osservabili."
+      value: |
+        - AC1: 
+    validations:
+      required: true
+  - type: textarea
+    id: validazione
+    attributes:
+      label: Regole di validazione
+      description: Una voce per regola. Ciò che deve valere perché la modifica sia accettabile, oltre ai criteri.
+      value: |
+        - Test e controllo di stile verdi
+        - Nessuna modifica fuori dal perimetro dell'issue
+    validations:
+      required: true
+  - type: textarea
+    id: fermarsi
+    attributes:
+      label: Quando fermarsi
+      description: Una voce per condizione. Quando l'agente deve smettere e chiedere invece di proseguire.
+      value: |
+        - Se due criteri si contraddicono o uno è impossibile
+        - Se serve una scelta che spetta a una persona
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spec
+      description: "Facoltativo. La funzionalità della specifica funzionale che l'issue realizza, per esempio F2."
+  - type: textarea
+    id: perimetro
+    attributes:
+      label: Perimetro
+      description: "Facoltativo. Una voce per percorso che la modifica può toccare (cartella, file o modello come `src/*.py`). Se c'è, lo script scarta ogni modifica che ne esce."
+  - type: input
+    id: dipende
+    attributes:
+      label: Dipende da
+      description: "Facoltativo. Le issue che devono essere chiuse prima, per esempio: #12, #15"

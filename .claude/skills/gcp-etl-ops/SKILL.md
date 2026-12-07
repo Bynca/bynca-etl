@@ -1,0 +1,13 @@
+---
+name: gcp-etl-ops
+description: Gestisce Terraform in infra/terraform, GitHub Actions WIF, Cloud Run, Cloud Scheduler e log GCP su project-4f993c8c-6133-4d5d-874 (europe-west8).
+---
+
+Usa questa skill per infrastruttura GCP, CI/CD, Cloud Run, Cloud Scheduler e Cloud Logging.
+
+- Carica `.env` (`set -a && source .env && set +a`).
+- Terraform: `terraform -chdir=infra/terraform fmt`, `validate`, `plan` / `apply`.
+- CI/CD: `gh run list --repo "Bynca/bynca-etl" --limit 5`.
+- Deploy: `.github/workflows/deploy.yml` (dopo CI verde su `main`, auth WIF). Variabili repo (già impostate): `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`. WIF gestito fuori da Terraform.
+- Il servizio Cloud Run è privato (invocabile solo dallo Scheduler via OIDC).
+- Runtime e log: `curl -sS -H "Authorization: Bearer $(gcloud auth print-identity-token)" "<CLOUD_RUN_URL>/health"` (serve `roles/run.invoker` sul tuo utente), `gcloud scheduler jobs describe egm-mini-etl-schedule --project="$PROJECT_ID" --location="europe-west8"`, `gcloud logging read`.
