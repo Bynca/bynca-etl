@@ -1,0 +1,134 @@
+"""Lancio e esecuzione delle run (ADR 0001): idempotenza del lancio, serializzazione, MAX_WAIT."""
+
+import logging
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from etl.ports import RunLedgerPort, TaskFacadePort, TaskQueuePort
+from etl.runs.models import RunRecord, RunStatus, TaskPayload
+
+logger = logging.getLogger("etl.runs")
+
+
+@dataclass(frozen=True)
+class LaunchResult:
+    run_key: str
+    enqueued: bool
+
+
+@dataclass(frozen=True)
+class ExecResult:
+    run_key: str
+    outcome: str  # completed | failed | skipped | duplicate
+    correlation_id: str | None = None
+    error: str | None = None
+
+
+def make_run_key(flow: str, slot: datetime) -> str:
+    if slot.tzinfo is None:
+        raise ValueError("lo slot deve avere un fuso orario")
+    return f"{flow}@{slot.astimezone(UTC).replace(microsecond=0).isoformat()}"
+
+
+class RunService:
+    def __init__(
+        self,
+        ledger: RunLedgerPort,
+        queue: TaskQueuePort,
+        facade: TaskFacadePort,
+        max_wait: timedelta = timedelta(minutes=15),
+        lock_ttl: timedelta = timedelta(minutes=25),
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.ledger, self.queue, self.facade = ledger, queue, facade
+        self.max_wait, self.lock_ttl, self.clock = max_wait, lock_ttl, clock
+
+    def launch(
+        self,
+        flow: str,
+        slot: datetime,
+        force: bool = False,
+        params: dict[str, Any] | None = None,
+        target_base_url: str | None = None,
+    ) -> LaunchResult:
+        run_key = make_run_key(flow, slot)
+        now = self.clock()
+        record = RunRecord(
+            run_key=run_key,
+            flow=flow,
+            slot=slot.astimezone(UTC),
+            status=RunStatus.QUEUED,
+            queued_at=now,
+            forced=force,
+            params=params or {},
+        )
+        log = {"run_key": run_key, "flow": flow}
+        if not self.ledger.register(record, force=force):
+            logger.info(
+                "Run già registrata: nessun nuovo task", extra={**log, "event": "run.duplicate"}
+            )
+            return LaunchResult(run_key, enqueued=False)
+
+        payload = TaskPayload(run_key=run_key, flow=flow, forced=force, params=record.params)
+        try:
+            self.queue.enqueue(payload, target_base_url)
+        except Exception as exc:
+            self.ledger.fail(run_key, None, self.clock(), f"accodamento fallito: {exc}")
+            logger.exception("Accodamento fallito", extra={**log, "event": "run.failed"})
+            raise
+        logger.info("Run in coda", extra={**log, "event": "run.queued", "forced": force})
+        return LaunchResult(run_key, enqueued=True)
+
+    def execute(self, payload: TaskPayload) -> ExecResult:
+        run_key, now = payload.run_key, self.clock()
+        log: dict[str, Any] = {"run_key": run_key, "flow": payload.flow, "task_type": payload.tipo}
+        record = self.ledger.get(run_key)
+        if record is None:
+            logger.warning("Task per una run sconosciuta", extra={**log, "event": "run.duplicate"})
+            return ExecResult(run_key, "duplicate")
+
+        # Le run forzate aspettano dall'accodamento, le altre dallo slot programmato.
+        waited_from = record.queued_at if record.forced else record.slot
+        if (
+            record.status in (RunStatus.QUEUED, RunStatus.FAILED)
+            and now - waited_from > self.max_wait
+        ):
+            if self.ledger.skip(run_key, now, "max_wait"):
+                logger.warning(
+                    "Run saltata: attesa oltre MAX_WAIT",
+                    extra={**log, "event": "run.skipped", "reason": "max_wait"},
+                )
+                return ExecResult(run_key, "skipped")
+
+        correlation_id = str(uuid.uuid4())
+        log["correlation_id"] = correlation_id
+        claimed = self.ledger.claim(run_key, correlation_id, now, self.lock_ttl)
+        if claimed is None:
+            logger.info(
+                "Run già in corso o chiusa: duplicato",
+                extra={**log, "event": "run.skipped", "reason": "duplicate"},
+            )
+            return ExecResult(run_key, "duplicate")
+
+        logger.info(
+            "Run avviata", extra={**log, "event": "run.started", "attempt": claimed.attempts}
+        )
+        start = time.perf_counter()
+        try:
+            self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
+        except Exception as exc:
+            self.ledger.fail(run_key, correlation_id, self.clock(), str(exc))
+            logger.exception("Run fallita", extra={**log, "event": "run.failed", "error": str(exc)})
+            return ExecResult(run_key, "failed", correlation_id, str(exc))
+
+        self.ledger.complete(run_key, correlation_id, self.clock())
+        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        logger.info(
+            "Run completata",
+            extra={**log, "event": "run.completed", "duration_ms": duration_ms},
+        )
+        return ExecResult(run_key, "completed", correlation_id)

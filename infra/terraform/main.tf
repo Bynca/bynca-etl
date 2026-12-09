@@ -4,6 +4,8 @@ resource "google_project_service" "apis" {
     "run.googleapis.com",
     "cloudscheduler.googleapis.com",
     "iam.googleapis.com",
+    "cloudtasks.googleapis.com",
+    "firestore.googleapis.com",
   ])
 
   service            = each.key
@@ -30,6 +32,7 @@ resource "google_cloud_run_v2_service" "api" {
 
   template {
     service_account = google_service_account.etl_runtime.email
+    timeout         = "1200s" # allineato al dispatch_deadline dei task (ADR 0001)
 
     containers {
       image = var.image_url
@@ -58,6 +61,26 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "SQLITE_PATH"
         value = "/tmp/egm_mini_etl.db"
       }
+      env {
+        name  = "RUN_LEDGER_BACKEND"
+        value = "firestore"
+      }
+      env {
+        name  = "TASK_QUEUE_BACKEND"
+        value = "cloudtasks"
+      }
+      env {
+        name  = "GCP_PROJECT_ID"
+        value = var.project_id
+      }
+      env {
+        name  = "GCP_REGION"
+        value = var.region
+      }
+      env {
+        name  = "TASKS_INVOKER_SA"
+        value = google_service_account.tasks_invoker.email
+      }
     }
   }
 
@@ -84,18 +107,20 @@ resource "google_cloud_run_v2_service_iam_member" "scheduler_invoker" {
 
 resource "google_cloud_scheduler_job" "ingest_job" {
   name        = "egm-mini-etl-schedule"
-  description = "Invia job periodici verso POST /jobs"
+  description = "Lancia la run del flusso main verso POST /runs (ADR 0001)"
   schedule    = var.schedule_cron
   time_zone   = "Europe/Rome"
   region      = var.region
 
   http_target {
     http_method = "POST"
-    uri         = "${google_cloud_run_v2_service.api.uri}/jobs"
+    uri         = "${google_cloud_run_v2_service.api.uri}/runs"
     body = base64encode(jsonencode({
-      perimeter                = "egm-gcp"
-      tickers                  = ["EGM1", "EGM2", "EGM3"]
-      simulate_transient_error = false
+      flow = "main"
+      params = {
+        perimeter = "egm-gcp"
+        tickers   = ["EGM1", "EGM2", "EGM3"]
+      }
     }))
     headers = {
       "Content-Type" = "application/json"
@@ -111,6 +136,63 @@ resource "google_cloud_scheduler_job" "ingest_job" {
     google_project_service.apis,
     google_cloud_run_v2_service.api,
   ]
+}
+
+# --- Run serializzate: registro su Firestore e coda Cloud Tasks (ADR 0001) ---
+
+resource "google_firestore_database" "default" {
+  name                    = "(default)"
+  location_id             = var.region # non modificabile dopo la creazione
+  type                    = "FIRESTORE_NATIVE"
+  delete_protection_state = "DELETE_PROTECTION_ENABLED"
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_cloud_tasks_queue" "etl_main" {
+  name     = "etl-main"
+  location = var.region
+
+  rate_limits {
+    max_concurrent_dispatches = 1 # mai due run in parallelo nello stesso flusso
+  }
+
+  retry_config {
+    max_attempts  = 3
+    min_backoff   = "60s"
+    max_backoff   = "300s"
+    max_doublings = 2
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+# Firma il token OIDC con cui Cloud Tasks chiama POST /tasks/{tipo}.
+resource "google_service_account" "tasks_invoker" {
+  account_id   = "egm-mini-etl-tasks"
+  display_name = "EGM Mini ETL Cloud Tasks Invoker SA"
+}
+
+resource "google_cloud_run_v2_service_iam_member" "tasks_invoker" {
+  name     = google_cloud_run_v2_service.api.name
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.tasks_invoker.email}"
+}
+
+resource "google_project_iam_member" "runtime_roles" {
+  for_each = toset(["roles/cloudtasks.enqueuer", "roles/datastore.user"])
+
+  project = var.project_id
+  role    = each.key
+  member  = "serviceAccount:${google_service_account.etl_runtime.email}"
+}
+
+# Il runtime crea task che agiscono come tasks_invoker.
+resource "google_service_account_iam_member" "runtime_acts_as_tasks_invoker" {
+  service_account_id = google_service_account.tasks_invoker.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.etl_runtime.email}"
 }
 
 # WIF (pool github-actions-pool, SA egm-mini-etl-deploy) è gestito fuori da Terraform via gcloud.

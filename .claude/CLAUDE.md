@@ -2,7 +2,7 @@
 
 - Repo: `egm-mini-etl` (FastAPI + pipeline ETL `extract` -> `transform` -> `load`).
 - GCP project: `project-4f993c8c-6133-4d5d-874`, region: `europe-west8`.
-- Risorse GCP: Cloud Run `egm-mini-etl-api`, Artifact Registry `europe-west8-docker.pkg.dev/project-4f993c8c-6133-4d5d-874/egm-mini-etl`, Cloud Scheduler `egm-mini-etl-schedule` (`*/15 * * * *`, `Europe/Rome`, `POST /jobs`), deploy CI/CD via GitHub Actions + WIF su `main`.
+- Risorse GCP: Cloud Run `egm-mini-etl-api`, Artifact Registry `europe-west8-docker.pkg.dev/project-4f993c8c-6133-4d5d-874/egm-mini-etl`, Cloud Scheduler `egm-mini-etl-schedule` (`*/15 * * * *`, `Europe/Rome`, `POST /runs`), Cloud Tasks `etl-main` (1 task alla volta) → `POST /tasks/main`, registro Firestore `runs/{run_key}`, deploy CI/CD via GitHub Actions + WIF su `main`.
 - Prima dei comandi GCP/Terraform: `set -a && source .env && set +a`.
 - Prima di commit/push: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -v`.
 - Non committare mai `infra/terraform/.terraform/` o `*.tfstate*`.
