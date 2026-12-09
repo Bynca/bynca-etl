@@ -27,40 +27,44 @@ Il servizio raccoglie periodicamente dati sulle società (EGM): elenco, comunica
 | `transform` | Normalizza, deduplica, applica le regole di business |
 | `load` | Scrive sullo store in modo idempotente |
 
-**Stato del progetto (2026-12-09).** L'applicazione è ancora una "palestra":
-- coda in memoria e store SQLite in `/tmp`, quindi i dati si perdono a ogni riavvio dell'istanza Cloud Run;
-- fonti simulate;
-- un solo ambiente, TEST.
-
-L'architettura di destinazione è decisa negli ADR 0001–0004 e si realizza con le issue aperte, a partire da #2.
+**Stato del progetto.**
+- Le run sono serializzate con Cloud Tasks e registrate su Firestore (ADR 0001, #2).
+- Lo store dei dati di business su GCP è ancora SQLite in `/tmp`, quindi **effimero**: si perde a ogni nuova istanza di Cloud Run. Dove salvarlo si decide in ADR 0005 (#22).
+- Le fonti sono simulate.
+- C'è un solo ambiente, TEST.
 
 ## Architettura
 
-### Oggi
-
-```
-Cloud Scheduler (*/15, Europe/Rome) ──OIDC──► Cloud Run egm-mini-etl-api ── POST /jobs
-                                                │
-                                                └─ coda in memoria → extract → transform → load → SQLite (/tmp)
-```
-
-- Cloud Run è **privato**: solo chi ha `roles/run.invoker` può chiamarlo. Lo Scheduler usa l'account `egm-mini-etl-scheduler` con un token OIDC.
-- Endpoint: `GET /health`, `POST /jobs`, `GET /jobs/{job_id}`.
-
-### Destinazione (ADR 0001, realizzata in #2)
-
 ```mermaid
 flowchart LR
-  S[Cloud Scheduler] -- "POST /runs (OIDC)" --> A[Cloud Run]
-  A -- "registra run_key = flusso + orario: queued" --> F[(Firestore: runs/run_key)]
-  A -- "accoda" --> Q[Cloud Tasks etl-main<br/>1 task alla volta]
-  Q -- "POST /tasks/tipo" --> A
-  A -- "lucchetto, esecuzione, esito" --> F
+  S[Cloud Scheduler<br/>*/15 Europe/Rome] -- "POST /runs (OIDC)" --> A[Cloud Run egm-mini-etl-api]
+  A -- "register: queued" --> F[(Firestore runs/run_key)]
+  A -- "crea task" --> Q[Cloud Tasks etl-main<br/>1 task alla volta]
+  Q -- "POST /tasks/main (OIDC)" --> A
+  A -- "claim, extract → transform → load, esito" --> F
 ```
 
-- **Idempotenza del lancio:** la chiave `run_key` (flusso + orario previsto) impedisce due run uguali. Ogni tentativo ha il suo `correlation_id`.
-- **Mai due run in parallelo sullo stesso flusso:** la coda ne esegue una alla volta. Una run che aspetta più di 15 minuti viene saltata (`skipped`). Con `force` si rilancia una run già completata.
-- **Idempotenza della load:** è logica di business, decisa in ADR 0005 (#22, rimandata).
+| Passo | Cosa succede |
+|---|---|
+| `POST /runs` | Calcola `run_key = flusso@slot`. Lo slot viene dall'header `X-CloudScheduler-ScheduleTime` oppure da `slot` nel corpo. Registra la run come `queued` e crea un task, solo se la run non è già in coda, in corso o chiusa |
+| Cloud Tasks `etl-main` | Consegna **un task alla volta** (`max_concurrent_dispatches = 1`). Se la risposta è `500`, ritenta fino a 3 volte |
+| `POST /tasks/main` | Se la run aspetta da più di `MAX_WAIT` (15 minuti) diventa `skipped`. Altrimenti prende il lucchetto (25 minuti) ed esegue extract → transform → load. Chiude la run come `completed` oppure `failed` |
+| `force: true` | Rilancia una run `completed`, `skipped` o `failed` con la stessa `run_key`, sempre passando dalla coda. Nel registro resta `forced = true` |
+
+**Stati di una run:** `queued` → `running` → `completed`, `failed` oppure `skipped`.
+
+**Esiti di `/tasks`:**
+
+| Esito | Codice HTTP | Quando |
+|---|---|---|
+| `completed` | 200 | La run è finita bene |
+| `skipped` | 200 | La run ha aspettato troppo |
+| `duplicate` | 200 | La run è già in corso con lucchetto valido, oppure è già chiusa |
+| `failed` | 500 | Errore: Cloud Tasks ritenta |
+
+**Idempotenza della load:** è logica di business ed è decisa in ADR 0005 (#22, rimandata). Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
+
+**Resta per `docker compose`:** `POST /jobs`, `GET /jobs/{job_id}` e i tre worker su Redis (flusso storico).
 
 Dettagli e alternative scartate: [ADR 0001](docs/adr/0001-coda-store-worker-gcp.md).
 
@@ -83,9 +87,19 @@ uv run uvicorn etl.api:app --app-dir src --reload
 curl -s localhost:8000/health
 ```
 
-Con la coda in memoria i worker non girano: la job resta `queued`. Va bene per provare l'API.
+Lancia una run: in locale il task gira subito, nello stesso processo (`TASK_QUEUE_BACKEND=inline`).
+
+```bash
+curl -s -X POST localhost:8000/runs -H 'content-type: application/json' \
+  -d "{\"flow\": \"main\", \"slot\": \"$(date -u +%Y-%m-%dT%H:%M:00Z)\"}"
+# risposta: {"run_key": "main@...", "enqueued": true, "status": "completed"}
+```
+
+Ripetendo la stessa richiesta ottieni `"enqueued": false`: è lo stesso slot, quindi la stessa run. Aggiungi `"force": true` per rilanciarla.
 
 ### Flusso completo con Redis e i tre worker
+
+Se `docker compose` non esiste sul tuo sistema, usa `docker-compose`, con il trattino: i comandi sono gli stessi.
 
 ```bash
 docker compose up --build
@@ -110,6 +124,13 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `SQLITE_PATH` | `./data/egm_mini_etl.db` | File SQLite |
 | `REDIS_URL` | `redis://localhost:6379/0` | Solo con `QUEUE_BACKEND=redis` |
 | `MAX_RETRIES` | `3` | Tentativi di `extract` sugli errori transitori |
+| `RUN_LEDGER_BACKEND` | `memory` | Registro delle run: `memory` oppure `firestore` (su GCP) |
+| `TASK_QUEUE_BACKEND` | `inline` | `inline` esegue il task subito; `cloudtasks` lo crea su Cloud Tasks (su GCP) |
+| `GCP_PROJECT_ID`, `GCP_REGION` | vuoto, `europe-west8` | Solo su GCP, li imposta Terraform |
+| `TASKS_INVOKER_SA` | vuoto | Account che firma il token OIDC dei task, impostato da Terraform |
+| `TASKS_TARGET_URL` | vuoto | URL del servizio per i task; se è vuoto si usa l'host della richiesta a `/runs` |
+| `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |
+| `LOCK_TTL_MINUTES` | `25` | Scadenza del lucchetto, maggiore del `dispatch_deadline` (20 minuti) |
 
 **Dove va cosa:**
 
@@ -183,8 +204,10 @@ severity>=WARNING
 
 ```
 resource.type="cloud_run_revision"
-jsonPayload.job_id="<job_id>"
+jsonPayload.run_key="main@2026-12-09T10:15:00+00:00"
 ```
+
+Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
 
 **Chiedere a Claude:** l'MCP `gcp-observability` (in `.mcp.json`) e le skill `cloud-logging-query-generation` e `cloud-monitoring-alert-configuration` permettono di chiedere in linguaggio naturale, per esempio "mostrami gli errori dell'ultima ora".
 

@@ -12,6 +12,16 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     max_retries: int = 3
 
+    # Run serializzate (ADR 0001). In locale: registro in memoria e task eseguiti subito.
+    run_ledger_backend: str = "memory"  # memory | firestore
+    task_queue_backend: str = "inline"  # inline | cloudtasks
+    gcp_project_id: str = ""
+    gcp_region: str = "europe-west8"
+    tasks_invoker_sa: str = ""
+    tasks_target_url: str = ""  # vuoto: si usa l'host della richiesta a /runs
+    max_wait_minutes: int = 15
+    lock_ttl_minutes: int = 25
+
 
 def get_settings() -> Settings:
     return Settings()

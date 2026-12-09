@@ -22,6 +22,13 @@ class JsonFormatter(logging.Formatter):
             "duration_ms",
             "error",
             "records_count",
+            "event",
+            "flow",
+            "task_type",
+            "run_key",
+            "correlation_id",
+            "forced",
+            "reason",
         ):
             value = getattr(record, field, None)
             if value is not None:

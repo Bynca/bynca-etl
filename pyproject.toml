@@ -10,6 +10,8 @@ dependencies = [
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",
     "redis>=8.2.0",
+    "google-cloud-tasks>=2.16",
+    "google-cloud-firestore>=2.19",
 ]
 
 [dependency-groups]
