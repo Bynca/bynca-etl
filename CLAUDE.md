@@ -12,3 +12,8 @@ Pipeline ETL asincrona in Python 3.12 con FastAPI su Cloud Run (`europe-west8`),
 1. `extract`: gestisce retry su errori transitori (`TransientExtractError`).
 2. `transform`: normalizza, deduplica e applica le regole di business.
 3. `load`: scrittura idempotente sullo store.
+
+## Regole di lavoro
+- Repository: `Bynca/bynca-etl`. `main` è protetto: si arriva solo tramite PR con CI verde.
+- Ogni lavoro parte da una issue (template `.github/ISSUE_TEMPLATE/factory.yml`); le decisioni stanno negli ADR in `docs/adr/`.
+- Se una modifica cambia un flusso (avvio, configurazione, ambienti, rilascio, osservabilità, runbook), aggiorna la sezione corrispondente di `README.md` nella stessa PR.
