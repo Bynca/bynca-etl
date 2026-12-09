@@ -5,8 +5,8 @@ variable "project_id" {
 
 variable "region" {
   type        = string
-  default     = "europe-west8"
-  description = "Regione GCP (es. europe-west8 per Milano)"
+  default     = "europe-west1"
+  description = "Regione GCP di tutte le risorse (europe-west1, Belgio: Cloud Tasks non è disponibile a Milano)"
 }
 
 variable "repo_name" {

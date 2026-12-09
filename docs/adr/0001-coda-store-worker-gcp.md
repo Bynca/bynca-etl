@@ -2,6 +2,7 @@
 
 - **Stato:** accettato il 2026-12-07, approvazione su [#1](https://github.com/Bynca/bynca-etl/issues/1)
 - **Data:** 2026-12-06
+- **Modifica del 2026-12-09:** tutte le risorse passano da `europe-west8` (Milano) a `europe-west1` (Belgio). Al primo `apply`, Cloud Tasks ha risposto che `europe-west8` non è una regione valida. Scelta della persona: una sola regione per tutto, invece della coda in un'altra regione.
 - **Issue:** #1 (decisione), #2 (implementazione)
 
 ## Contesto
@@ -145,7 +146,7 @@ Prezzi in USD, letti il 2026-12-06 dai listini ufficiali.
 
 - Terraform:
   - abilita le API `cloudtasks.googleapis.com` e `firestore.googleapis.com`;
-  - crea il database Firestore `(default)` in europe-west8 (nel progetto TEST non ne esiste ancora uno, verificato il 2026-12-06);
+  - crea il database Firestore `(default)` in europe-west1 (nel progetto TEST non ne esiste ancora uno, verificato il 2026-12-06);
   - crea la coda `etl-main` con `max_concurrent_dispatches = 1`;
   - punta lo Scheduler a `POST /runs` invece di `POST /jobs`.
 - **Ruoli:**

@@ -10,9 +10,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGION: europe-west8
+  REGION: europe-west1
   SERVICE: egm-mini-etl-api
-  IMAGE: europe-west8-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/egm-mini-etl/api
+  IMAGE: europe-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/egm-mini-etl/api
 
 jobs:
   deploy:
