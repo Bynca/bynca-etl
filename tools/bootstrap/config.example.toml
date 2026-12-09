@@ -1,7 +1,7 @@
 [project]
 name = "egm-mini-etl"
 gcp_project_id = "project-4f993c8c-6133-4d5d-874"
-gcp_region = "europe-west8"
+gcp_region = "europe-west1"
 github_repo = "Bynca/bynca-etl"
 github_branch = "main"
 

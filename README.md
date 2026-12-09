@@ -126,7 +126,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `MAX_RETRIES` | `3` | Tentativi di `extract` sugli errori transitori |
 | `RUN_LEDGER_BACKEND` | `memory` | Registro delle run: `memory` oppure `firestore` (su GCP) |
 | `TASK_QUEUE_BACKEND` | `inline` | `inline` esegue il task subito; `cloudtasks` lo crea su Cloud Tasks (su GCP) |
-| `GCP_PROJECT_ID`, `GCP_REGION` | vuoto, `europe-west8` | Solo su GCP, li imposta Terraform |
+| `GCP_PROJECT_ID`, `GCP_REGION` | vuoto, `europe-west1` | Solo su GCP, li imposta Terraform |
 | `TASKS_INVOKER_SA` | vuoto | Account che firma il token OIDC dei task, impostato da Terraform |
 | `TASKS_TARGET_URL` | vuoto | URL del servizio per i task; se è vuoto si usa l'host della richiesta a `/runs` |
 | `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |

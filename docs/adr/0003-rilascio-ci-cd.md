@@ -80,7 +80,7 @@ Se lo smoke test fallisce, il workflow fallisce e la persona riceve la notifica 
 | Modo | Quando | Come |
 |---|---|---|
 | **Rilancio del tag precedente** | Normale | Workflow PROD su `vX.Y.(Z-1)`: l'immagine è già su PROD, Terraform risulta senza modifiche e il deploy riporta il digest precedente |
-| **Traffico alla revisione precedente** | Urgente | `gcloud run services update-traffic egm-mini-etl-api --to-revisions=<revisione>=100 --region=europe-west8`; poi va comunque rilanciato il tag giusto, perché il prossimo deploy riallinea tutto |
+| **Traffico alla revisione precedente** | Urgente | `gcloud run services update-traffic egm-mini-etl-api --to-revisions=<revisione>=100 --region=europe-west1`; poi va comunque rilanciato il tag giusto, perché il prossimo deploy riallinea tutto |
 
 Un rollback **non annulla le modifiche all'infrastruttura né ai dati**. Le modifiche Terraform distruttive vanno separate in rilasci dedicati e annotate nella PR.
 
