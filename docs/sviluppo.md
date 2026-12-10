@@ -71,8 +71,21 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | Tipo di valore | Dove |
 |---|---|
 | Configurazione non segreta | Variabili d'ambiente del servizio, in Terraform |
-| Secret (token, password, chiavi di API) | Secret Manager, mai nel repository né nei log. Da realizzare in #13 |
+| Secret dell'app (token, password, chiavi di API) | Secret Manager su GCP, `.env` in locale. Mai nel repository, nei log o nello stato di Terraform |
 | Valori personali (email per gli alert) | `TF_VAR_alert_email` nel `.env` locale e secret `ALERT_EMAIL` su GitHub. Non una variabile di GitHub: il repository è pubblico e le variabili si leggono nei log |
 | Credenziali della CI verso GCP | Nessuna chiave: Workload Identity Federation (WIF) |
 
 `.env` è in `.gitignore`. Nel repository va solo `.env.example`.
+
+### Aggiungere un secret
+
+Servono due PR, perché Cloud Run non parte se il secret non ha ancora un valore.
+
+1. **Prima PR:** in `infra/terraform/secrets.tf` il secret, vuoto, e il permesso di lettura per l'account di runtime.
+2. **Dopo il merge, la persona** copia il valore negli appunti e lo carica. Così non compare sullo schermo né nella cronologia:
+   ```bash
+   pbpaste | gcloud secrets versions add <nome-del-secret> --data-file=- --project=<PROJECT_ID>
+   ```
+3. **Seconda PR:** Cloud Run lo riceve come variabile d'ambiente (`value_source.secret_key_ref` in `infra/terraform/main.tf`) e l'app lo legge in `src/etl/config.py` come `SecretStr`.
+
+Per **cambiare** un valore si ripete il passo 2 e poi si rilancia il Deploy.

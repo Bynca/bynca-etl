@@ -7,6 +7,7 @@ resource "google_project_service" "apis" {
     "cloudtasks.googleapis.com",
     "firestore.googleapis.com",
     "clouderrorreporting.googleapis.com",
+    "secretmanager.googleapis.com",
   ])
 
   service            = each.key
