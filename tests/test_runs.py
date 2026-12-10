@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -174,3 +175,76 @@ def test_enqueue_failure_marks_run_failed(env):
     # al lancio successivo dello Scheduler la run torna in coda
     queue.enqueue = InMemoryTaskQueue().enqueue
     assert service.launch("main", SLOT).enqueued
+
+
+def test_lifecycle_events_have_their_fields_and_business_lines_carry_run_context(env, json_logs):
+    # #20 AC1 e AC2
+    service, *_ = env
+    facade_logger = logging.getLogger("etl.test.business")
+    service.facade.run = lambda *a: facade_logger.info("riga di business")
+    launched = service.launch("main", SLOT)
+    result = service.execute(env[2].tasks[0])
+
+    queued = json_logs.events("run.queued")[0]
+    assert queued["run_key"] == launched.run_key and queued["forced"] is False
+    started = json_logs.events("run.started")[0]
+    assert started["attempt"] == 1 and started["correlation_id"] == result.correlation_id
+    completed = json_logs.events("run.completed")[0]
+    assert "duration_ms" in completed and completed["severity"] == "INFO"
+
+    business = next(line for line in json_logs.lines if line["message"] == "riga di business")
+    assert business["run_key"] == launched.run_key
+    assert business["correlation_id"] == result.correlation_id
+    assert business["flow"] == "main" and business["task_type"] == "main"
+    # fuori dalla run il contesto non resta attaccato
+    logging.getLogger("etl.test").info("dopo")
+    assert "run_key" not in json_logs.lines[-1]
+
+
+def test_failed_event_is_error_with_stack_trace(env, json_logs):
+    service, ledger, queue, facade, _ = env
+    service.launch("main", SLOT)
+    facade.fail_next = True
+    service.execute(queue.tasks[0])
+    failed = json_logs.events("run.failed")[0]
+    assert failed["severity"] == "ERROR" and "simulato" in failed["error"]
+    assert failed["exception"].startswith("Traceback")
+
+
+def test_duplicates_are_run_duplicate_with_reason_and_never_skipped(env, json_logs):
+    # #20 AC2b
+    service, ledger, queue, _, clock = env
+    launched = service.launch("main", SLOT)
+    service.launch("main", SLOT)  # already_registered
+
+    ledger.claim(launched.run_key, "altro", clock(), timedelta(minutes=25))
+    before = ledger.get(launched.run_key)
+    service.execute(queue.tasks[0])  # running
+    assert ledger.get(launched.run_key) == before
+
+    ledger.complete(launched.run_key, "altro", clock())
+    closed = ledger.get(launched.run_key)
+    service.execute(queue.tasks[0])  # closed
+    assert ledger.get(launched.run_key) == closed
+
+    service.execute(TaskPayload(run_key="main@mai-registrata", flow="main"))  # unknown_run
+
+    reasons = [(e["reason"], e["severity"]) for e in json_logs.events("run.duplicate")]
+    assert reasons == [
+        ("already_registered", "INFO"),
+        ("running", "INFO"),
+        ("closed", "INFO"),
+        ("unknown_run", "WARNING"),
+    ]
+    assert json_logs.events("run.skipped") == []
+
+
+def test_skipped_event_matches_ledger_status(env, json_logs):
+    # #20 AC2b: ogni run.skipped corrisponde a una run skipped nel registro
+    service, ledger, queue, _, clock = env
+    launched = service.launch("main", SLOT)
+    clock.now = SLOT + timedelta(minutes=20)
+    service.execute(queue.tasks[0])
+    skipped = json_logs.events("run.skipped")
+    assert [(e["reason"], e["severity"]) for e in skipped] == [("max_wait", "WARNING")]
+    assert ledger.get(launched.run_key).status == RunStatus.SKIPPED

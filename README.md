@@ -196,6 +196,25 @@ feat/<issue>-<slug> ──PR──► main ──(automatico)──► TEST
 
 Log JSON su stdout, uno per riga, con il campo `severity` letto da Cloud Logging ([ADR 0004](docs/adr/0004-osservabilita-monitoraggio.md)).
 
+- **Contesto della run:** quando un task prende il lucchetto, ogni riga emessa durante la run, anche dalla logica di business, riporta `run_key`, `correlation_id`, `flow` e `task_type` senza passarli a mano (`etl.logging.log_context`).
+- **Trace:** il campo `logging.googleapis.com/trace` viene dall'header `X-Cloud-Trace-Context`, quindi in Esplora log le righe di una richiesta si raggruppano.
+- **Errori:** lo stack trace sta nel campo `exception`, che Error Reporting riconosce.
+
+**Eventi del ciclo di vita** (campo `event`):
+
+| Evento | Livello | Quando |
+|---|---|---|
+| `run.queued` | INFO | La run è registrata e il task creato |
+| `run.started` | INFO | Il task ha preso il lucchetto (`attempt`) |
+| `run.completed` | INFO | Run finita (`duration_ms`) |
+| `run.failed` | ERROR | Run fallita (`error`, stack trace): Cloud Tasks ritenta |
+| `run.skipped` | WARNING | `reason=max_wait`: la run ha aspettato troppo ed è `skipped` nel registro |
+| `run.duplicate` | INFO | Richiesta scartata, stato invariato. `reason`: `already_registered`, `running`, `closed` |
+| `run.duplicate` | WARNING | `reason=unknown_run`: task per una run che non è nel registro |
+| `run.manual` | INFO | Lancio manuale dello Scheduler: lo slot diventa l'ora attuale (#28) |
+
+`completed`, `failed` e `skipped` corrispondono sempre allo stato in Firestore. `run.duplicate` e `run.manual` restano fuori da metriche e alert.
+
 **Query pronte** (Cloud Logging → Esplora log):
 
 ```
@@ -207,6 +226,11 @@ severity>=WARNING
 ```
 resource.type="cloud_run_revision"
 jsonPayload.run_key="main@2026-12-09T10:15:00+00:00"
+```
+
+```
+resource.type="cloud_run_revision"
+jsonPayload.event="run.duplicate"
 ```
 
 Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
@@ -225,9 +249,7 @@ Per esempio: `https://console.cloud.google.com/firestore/databases/-default-/dat
 
 **Chiedere a Claude:** l'MCP `gcp-observability` (in `.mcp.json`) e le skill `cloud-logging-query-generation` e `cloud-monitoring-alert-configuration` permettono di chiedere in linguaggio naturale, per esempio "mostrami gli errori dell'ultima ora".
 
-> Da completare:
-> - `run_key` e `correlation_id` su ogni riga, eventi `run.*` e query per run (#20);
-> - link alla dashboard `EGM Mini ETL` (#5).
+> Da completare: link alla dashboard `EGM Mini ETL` (#5).
 
 ## Runbook
 

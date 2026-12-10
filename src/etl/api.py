@@ -14,7 +14,7 @@ from etl.adapters.store_sqlite import StoreSQLite
 from etl.adapters.taskqueue_memory import InMemoryTaskQueue
 from etl.config import get_settings
 from etl.contracts import ExtractCommand, JobCreateRequest, JobStatus
-from etl.logging import configure_logging
+from etl.logging import TRACE_FIELD, configure_logging, log_context, trace_field
 from etl.runs.facade import TaskFacade
 from etl.runs.models import TaskPayload
 from etl.runs.service import RunService
@@ -25,6 +25,13 @@ configure_logging(settings.log_level)
 logger = logging.getLogger("etl.api")
 
 app = FastAPI(title="EGM Mini ETL", version="0.3.0")
+
+
+@app.middleware("http")
+async def trace_log_context(request: Request, call_next):
+    trace = trace_field(request.headers.get("x-cloud-trace-context"), settings.gcp_project_id)
+    with log_context(**{TRACE_FIELD: trace}):
+        return await call_next(request)
 
 
 def _build_queue() -> QueueRedis | InMemoryQueue:

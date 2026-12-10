@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from etl.logging import log_context
 from etl.ports import RunLedgerPort, TaskFacadePort, TaskQueuePort
 from etl.runs.models import RunRecord, RunStatus, TaskPayload
 
@@ -94,7 +95,8 @@ class RunService:
         log = {"run_key": run_key, "flow": flow}
         if not self.ledger.register(record, force=force):
             logger.info(
-                "Run già registrata: nessun nuovo task", extra={**log, "event": "run.duplicate"}
+                "Run già registrata: nessun nuovo task",
+                extra={**log, "event": "run.duplicate", "reason": "already_registered"},
             )
             return LaunchResult(run_key, enqueued=False)
 
@@ -113,7 +115,10 @@ class RunService:
         log: dict[str, Any] = {"run_key": run_key, "flow": payload.flow, "task_type": payload.tipo}
         record = self.ledger.get(run_key)
         if record is None:
-            logger.warning("Task per una run sconosciuta", extra={**log, "event": "run.duplicate"})
+            logger.warning(
+                "Task per una run sconosciuta",
+                extra={**log, "event": "run.duplicate", "reason": "unknown_run"},
+            )
             return ExecResult(run_key, "duplicate")
 
         # Le run forzate aspettano dall'accodamento, le altre dallo slot programmato.
@@ -133,27 +138,38 @@ class RunService:
         log["correlation_id"] = correlation_id
         claimed = self.ledger.claim(run_key, correlation_id, now, self.lock_ttl)
         if claimed is None:
+            # Duplicato, non esito: lo stato non cambia (ADR 0004, modifica 2026-12-10).
+            current = self.ledger.get(run_key)
+            running = current is not None and current.status == RunStatus.RUNNING
             logger.info(
                 "Run già in corso o chiusa: duplicato",
-                extra={**log, "event": "run.skipped", "reason": "duplicate"},
+                extra={
+                    **log,
+                    "event": "run.duplicate",
+                    "reason": "running" if running else "closed",
+                },
             )
             return ExecResult(run_key, "duplicate")
 
-        logger.info(
-            "Run avviata", extra={**log, "event": "run.started", "attempt": claimed.attempts}
-        )
+        with log_context(**log):
+            return self._run(payload, claimed.attempts, correlation_id)
+
+    def _run(self, payload: TaskPayload, attempt: int, correlation_id: str) -> ExecResult:
+        """Esegue la run col lucchetto preso: ogni riga di log riporta il contesto della run."""
+        run_key = payload.run_key
+        logger.info("Run avviata", extra={"event": "run.started", "attempt": attempt})
         start = time.perf_counter()
         try:
             self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
         except Exception as exc:
             self.ledger.fail(run_key, correlation_id, self.clock(), str(exc))
-            logger.exception("Run fallita", extra={**log, "event": "run.failed", "error": str(exc)})
+            logger.exception("Run fallita", extra={"event": "run.failed", "error": str(exc)})
             return ExecResult(run_key, "failed", correlation_id, str(exc))
 
         self.ledger.complete(run_key, correlation_id, self.clock())
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
         logger.info(
             "Run completata",
-            extra={**log, "event": "run.completed", "duration_ms": duration_ms},
+            extra={"event": "run.completed", "duration_ms": duration_ms},
         )
         return ExecResult(run_key, "completed", correlation_id)

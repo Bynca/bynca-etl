@@ -13,6 +13,10 @@ Pipeline ETL asincrona in Python 3.12 con FastAPI su Cloud Run (`europe-west1`),
 2. `transform`: normalizza, deduplica e applica le regole di business.
 3. `load`: scrittura idempotente sullo store.
 
+## Log
+- JSON con `severity`; durante una run `run_key` e `correlation_id` arrivano dal contesto (`etl.logging.log_context`): non passarli a mano.
+- Eventi `run.*` come da ADR 0004: `run.skipped` solo per run davvero `skipped` in Firestore, i duplicati sono `run.duplicate` con `reason`.
+
 ## Regole di lavoro
 - Repository: `Bynca/bynca-etl`. `main` è protetto: si arriva solo tramite PR con CI verde.
 - Ogni lavoro parte da una issue (template `.github/ISSUE_TEMPLATE/factory.yml`); le decisioni stanno negli ADR in `docs/adr/`.
