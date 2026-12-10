@@ -32,7 +32,7 @@ Il servizio raccoglie periodicamente dati sulle società (EGM): elenco, comunica
 - Lo store dei dati di business su GCP è ancora SQLite in `/tmp`, quindi **effimero**: si perde a ogni nuova istanza di Cloud Run. Dove salvarlo si decide in ADR 0005 (#22).
 - Log con il contesto della run, errori raccolti da Error Reporting e 7 alert via email, ognuno con il suo runbook (ADR 0004, #20, #4).
 - Le fonti sono simulate.
-- C'è un solo ambiente, TEST. Lo stato di Terraform è solo sul Mac della persona e l'`apply` si lancia a mano (#6, #21).
+- C'è un solo ambiente, TEST. Lo stato di Terraform è su GCS (#6), ma l'`apply` si lancia ancora a mano (#21).
 
 ## Architettura
 
@@ -160,22 +160,32 @@ Un progetto GCP per ambiente, stesso codice Terraform ([ADR 0002](docs/adr/0002-
 | Livello | Cosa | Chi |
 |---|---|---|
 | 0 · Progetto | Progetto, fatturazione, budget | La persona |
-| 1 · Bootstrap | API di base, bucket dello stato, WIF, account Terraform | La persona, con `tools/bootstrap/bootstrap.py --env <env>` (#8) |
+| 1 · Bootstrap | API di base, bucket dello stato, WIF, account Terraform | La persona, con `tools/bootstrap/bootstrap.py`. Oggi fa solo il bucket dello stato (`--step state`, #6); il resto arriva con #7 e #8 |
 | 2 · Ambiente | Tutto il resto | La pipeline, con `terraform apply` (#21) |
 
-**Oggi:** lo stato Terraform è solo sul Mac della persona e `terraform apply` si lancia a mano. Il `.env` deve contenere `TF_VAR_alert_email`: senza, `terraform plan` chiede l'indirizzo.
+**Stato di Terraform.** Sta nel bucket `<PROJECT_ID>-tfstate`, nella cartella dell'ambiente (`test/`), con le versioni attive: se un salvataggio si rovina, si torna a quello prima. Lo crea il bootstrap, che si può rilanciare senza danni:
+
+```bash
+uv run python tools/bootstrap/bootstrap.py --step state --dry-run   # mostra cosa farebbe
+uv run python tools/bootstrap/bootstrap.py --step state             # "Nessuna modifica" se c'è già
+```
+
+Il file `infra/terraform/envs/<env>.gcs.tfbackend` dice a Terraform quale bucket e quale cartella usare. Così lo stato è lo stesso da qualsiasi macchina e, con #21, dalla pipeline.
+
+**Oggi** `terraform apply` si lancia a mano. Il `.env` deve contenere `TF_VAR_alert_email`: senza, `terraform plan` chiede l'indirizzo.
 
 ```bash
 set -a && source .env && set +a
-cd infra/terraform && terraform init
+cd infra/terraform && terraform init -backend-config=envs/test.gcs.tfbackend
 terraform plan -out=tfplan && terraform apply tfplan && rm tfplan
 ```
+
+Due persone (o la persona e la pipeline) non possono fare `apply` insieme: il backend GCS blocca lo stato durante l'operazione.
 
 Dopo l'`apply`, `terraform plan` deve rispondere "No changes". Le modifiche a `infra/terraform/` passano comunque da una PR.
 
 > Da completare:
 > - procedura "nuovo ambiente" passo per passo (#8);
-> - stato remoto su GCS e sua migrazione (#6);
 > - identità della CI per ambiente (#7).
 
 ## Rilascio
