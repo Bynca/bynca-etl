@@ -22,3 +22,6 @@ build/
 
 # Log di sessione locali del plugin HarnessKit
 .harnesskit/
+
+# piano di terraform, da cancellare dopo l'apply
+infra/terraform/tfplan

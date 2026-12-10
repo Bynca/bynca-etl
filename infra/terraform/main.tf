@@ -6,6 +6,7 @@ resource "google_project_service" "apis" {
     "iam.googleapis.com",
     "cloudtasks.googleapis.com",
     "firestore.googleapis.com",
+    "clouderrorreporting.googleapis.com",
   ])
 
   service            = each.key
@@ -84,9 +85,11 @@ resource "google_cloud_run_v2_service" "api" {
     }
   }
 
-  # L'immagine viene aggiornata dal workflow di deploy (GitHub Actions), non da Terraform.
+  # Immagine ed etichette della revisione le aggiorna il workflow di deploy (GitHub Actions), non Terraform.
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, client, client_version, scaling]
+    ignore_changes = [
+      template[0].containers[0].image, template[0].labels, client, client_version, scaling,
+    ]
   }
 
   depends_on = [google_project_service.apis]
