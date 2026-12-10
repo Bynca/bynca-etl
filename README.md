@@ -188,7 +188,7 @@ Due persone (o la persona e la pipeline) non possono fare `apply` insieme: il ba
 |---|---|---|---|
 | `terraform-plan` | bootstrap | sola lettura (`viewer`, `iam.securityReviewer`); legge lo stato senza lucchetto (`plan -lock=false`) | qualsiasi (piani sulle PR, #21) |
 | `terraform-apply` | bootstrap | i servizi gestiti da Terraform, più `projectIamAdmin` per i ruoli di runtime; scrive lo stato | `refs/heads/main` |
-| `egm-mini-etl-deploy` | Terraform | `run.developer` sul solo servizio, `artifactregistry.writer` sul solo repository, `serviceAccountUser` sul solo account di runtime | `refs/heads/main` |
+| `egm-mini-etl-deploy` | Terraform | `run.developer` sul solo servizio, `artifactregistry.writer` sul solo repository, `serviceAccountUser` sul solo account di runtime; sul progetto solo `run.viewer` (sola lettura), perché `gcloud run deploy` legge lo stato dell'operazione | `refs/heads/main` |
 
 Pool, provider e i due account di Terraform stanno nel bootstrap e non in Terraform: sono le credenziali con cui la pipeline lancia Terraform, e un errore di Terraform non deve poterle togliere. I ruoli sono le costanti `PLAN` e `APPLY` in `tools/bootstrap/bootstrap.py`: se Terraform gestisce un servizio nuovo, si aggiunge lì il suo ruolo e si rilancia `--step wif`.
 

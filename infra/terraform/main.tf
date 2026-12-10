@@ -204,12 +204,7 @@ resource "google_service_account_iam_member" "runtime_acts_as_tasks_invoker" {
 
 data "google_project" "this" {}
 
-# Creato a mano il 2026-12-07: lo adotto senza ricrearlo.
-import {
-  to = google_service_account.deploy
-  id = "projects/${var.project_id}/serviceAccounts/egm-mini-etl-deploy@${var.project_id}.iam.gserviceaccount.com"
-}
-
+# Creato a mano il 2026-12-07 e adottato con un blocco import il 2026-12-10 (#7).
 resource "google_service_account" "deploy" {
   account_id   = "egm-mini-etl-deploy"
   display_name = "EGM Mini ETL GitHub Deploy SA"
@@ -229,6 +224,14 @@ resource "google_cloud_run_v2_service_iam_member" "deploy_developer" {
   location = google_cloud_run_v2_service.api.location
   role     = "roles/run.developer"
   member   = "serviceAccount:${google_service_account.deploy.email}"
+}
+
+# gcloud run deploy legge lo stato dell'operazione (run.operations.get), che esiste solo a livello
+# di progetto. run.viewer è sola lettura su Cloud Run: scelta della persona su #7.
+resource "google_project_iam_member" "deploy_run_viewer" {
+  project = var.project_id
+  role    = "roles/run.viewer"
+  member  = "serviceAccount:${google_service_account.deploy.email}"
 }
 
 resource "google_artifact_registry_repository_iam_member" "deploy_writer" {
