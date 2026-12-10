@@ -258,7 +258,7 @@ jsonPayload.event="run.duplicate"
 
 Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
 
-**Dashboard `EGM Mini ETL`** (Cloud Monitoring → Dashboard, #5). È il primo posto dove guardare: run per esito, durata p50 e p95, task in coda, risposte e istanze del servizio, tentativi dello Scheduler, log `WARNING` e superiori. Il link per l'ambiente lo stampa Terraform: `terraform -chdir=infra/terraform output dashboard_url`. La dashboard è in `infra/terraform/dashboard.json.tftpl`, nel formato JSON della console.
+**Dashboard `EGM Mini ETL`** (Cloud Monitoring → Dashboard, #5). È il primo posto dove guardare. In alto i numeri delle ultime 24 ore: se run fallite, run saltate e task in coda sono a 0 e non ci sono alert aperti, va tutto bene. Sotto: run ogni 15 minuti per esito, durata p50 e p95, problemi per causa (livello, messaggio, tipo di errore, motivo), alert aperti, tentativi dello Scheduler per codice HTTP, richieste al servizio e il dettaglio dei log `WARNING` e superiori. Il link per l'ambiente lo stampa Terraform: `terraform -chdir=infra/terraform output dashboard_url`. La dashboard è in `infra/terraform/dashboard.json.tftpl`, nel formato JSON della console.
 
 **Altri posti dove guardare** (sostituisci `<PROJECT_ID>`):
 

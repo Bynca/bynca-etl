@@ -48,7 +48,12 @@ class TaskFacade:
                     raise
                 logger.warning(
                     "Errore transitorio in extract, nuovo tentativo",
-                    extra={"stage": "extract", "attempt": cmd.attempt, "error": str(exc)},
+                    extra={
+                        "stage": "extract",
+                        "attempt": cmd.attempt,
+                        "error": str(exc),
+                        "error_type": type(exc).__name__,
+                    },
                 )
                 cmd = cmd.model_copy(update={"attempt": cmd.attempt + 1})
 

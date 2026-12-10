@@ -52,6 +52,7 @@ class JsonFormatter(logging.Formatter):
             "idempotency_key",
             "duration_ms",
             "error",
+            "error_type",
             "records_count",
             "event",
             "flow",

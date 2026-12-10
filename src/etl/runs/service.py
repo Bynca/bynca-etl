@@ -163,7 +163,11 @@ class RunService:
             self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
         except Exception as exc:
             self.ledger.fail(run_key, correlation_id, self.clock(), str(exc))
-            logger.exception("Run fallita", extra={"event": "run.failed", "error": str(exc)})
+            logger.exception(
+                "Run fallita",
+                # error_type è stabile e raggruppa le cause in dashboard (etl/problems)
+                extra={"event": "run.failed", "error": str(exc), "error_type": type(exc).__name__},
+            )
             return ExecResult(run_key, "failed", correlation_id, str(exc))
 
         self.ledger.complete(run_key, correlation_id, self.clock())

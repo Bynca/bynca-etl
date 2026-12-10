@@ -64,6 +64,48 @@ resource "google_logging_metric" "run_duration" {
   }
 }
 
+# Problemi per causa, per la tabella della dashboard. I messaggi sono fissi nel codice e
+# error_type è il nome dell'eccezione: poche combinazioni, raggruppabili.
+resource "google_logging_metric" "problems" {
+  name        = "etl/problems"
+  description = "Righe WARNING e superiori del servizio, per messaggio e causa"
+  filter      = "${local.run_logs} AND severity>=WARNING"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    dynamic "labels" {
+      for_each = ["livello", "messaggio", "errore", "motivo"]
+      content {
+        key = labels.value
+      }
+    }
+  }
+  label_extractors = {
+    livello   = "EXTRACT(severity)"
+    messaggio = "EXTRACT(jsonPayload.message)"
+    errore    = "EXTRACT(jsonPayload.error_type)"
+    motivo    = "EXTRACT(jsonPayload.reason)"
+  }
+}
+
+resource "google_logging_metric" "scheduler_attempts" {
+  name        = "etl/scheduler_attempts"
+  description = "Tentativi dello Scheduler per codice HTTP della risposta"
+  filter      = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"${google_cloud_scheduler_job.ingest_job.name}\" AND jsonPayload.\"@type\"=\"type.googleapis.com/google.cloud.scheduler.logging.AttemptFinished\""
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    labels {
+      key = "codice"
+    }
+  }
+  label_extractors = {
+    codice = "EXTRACT(httpRequest.status)"
+  }
+}
+
 # --- Alert policy ---
 
 resource "google_monitoring_alert_policy" "run_failed" {
@@ -250,11 +292,15 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
 
 resource "google_monitoring_dashboard" "etl" {
   dashboard_json = templatefile("${path.module}/dashboard.json.tftpl", {
-    service       = var.service_name
-    queue         = google_cloud_tasks_queue.etl_main.name
-    scheduler_job = google_cloud_scheduler_job.ingest_job.name
-    run_count     = local.run_count_metric
-    run_duration  = local.run_duration_metric
-    runbook_url   = var.runbook_url
+    service      = var.service_name
+    queue        = google_cloud_tasks_queue.etl_main.name
+    runbook_url  = var.runbook_url
+    run_count    = local.run_count_metric
+    run_duration = local.run_duration_metric
+    scheduler    = "logging.googleapis.com/user/${google_logging_metric.scheduler_attempts.name}"
+    # In PromQL la metrica dai log "etl/x" si chiama logging_googleapis_com:user_etl_x.
+    prom_runs     = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
+    prom_duration = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
+    prom_problems = "logging_googleapis_com:user_${replace(google_logging_metric.problems.name, "/", "_")}"
   })
 }
