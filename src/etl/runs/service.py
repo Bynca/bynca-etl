@@ -28,10 +28,15 @@ class ExecResult:
     error: str | None = None
 
 
-def make_run_key(flow: str, slot: datetime) -> str:
+def normalize_slot(slot: datetime) -> datetime:
+    """Slot in UTC al minuto: i secondi di ritardo dello Scheduler non entrano nella chiave."""
     if slot.tzinfo is None:
         raise ValueError("lo slot deve avere un fuso orario")
-    return f"{flow}@{slot.astimezone(UTC).replace(microsecond=0).isoformat()}"
+    return slot.astimezone(UTC).replace(second=0, microsecond=0)
+
+
+def make_run_key(flow: str, slot: datetime) -> str:
+    return f"{flow}@{normalize_slot(slot).isoformat()}"
 
 
 class RunService:
@@ -47,6 +52,25 @@ class RunService:
         self.ledger, self.queue, self.facade = ledger, queue, facade
         self.max_wait, self.lock_ttl, self.clock = max_wait, lock_ttl, clock
 
+    def slot_from_schedule_time(self, schedule_time: datetime, flow: str) -> datetime:
+        """Slot da `X-CloudScheduler-ScheduleTime`.
+
+        Un lancio manuale dello Scheduler manda l'orario della prossima esecuzione (#28):
+        se è nel futuro si usa l'ora attuale, così lo slot programmato resta libero.
+        """
+        now = self.clock()
+        if schedule_time <= now:
+            return schedule_time
+        logger.info(
+            "Lancio manuale dello Scheduler: slot = ora attuale",
+            extra={
+                "flow": flow,
+                "event": "run.manual",
+                "reason": f"schedule_time futuro {schedule_time.isoformat()}",
+            },
+        )
+        return now
+
     def launch(
         self,
         flow: str,
@@ -55,12 +79,13 @@ class RunService:
         params: dict[str, Any] | None = None,
         target_base_url: str | None = None,
     ) -> LaunchResult:
+        slot = normalize_slot(slot)
         run_key = make_run_key(flow, slot)
         now = self.clock()
         record = RunRecord(
             run_key=run_key,
             flow=flow,
-            slot=slot.astimezone(UTC),
+            slot=slot,
             status=RunStatus.QUEUED,
             queued_at=now,
             forced=force,

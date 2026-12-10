@@ -75,3 +75,56 @@ def test_unknown_task_type_is_404():
     client.post("/runs", json={"flow": "main"}, headers=SCHEDULE_HEADER)
     body = queue.tasks[0].model_dump(mode="json")
     assert client.post("/tasks/sconosciuto", json=body).status_code == 404
+
+
+class Clock:
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+def wire_with_clock(now: datetime) -> tuple[RunLedgerMemory, InMemoryTaskQueue, Clock]:
+    ledger, queue, clock = RunLedgerMemory(), InMemoryTaskQueue(), Clock(now)
+    app.state.run_service = RunService(
+        ledger, queue, TaskFacade(StoreSQLite(":memory:")), clock=clock
+    )
+    return ledger, queue, clock
+
+
+def test_manual_scheduler_launch_does_not_take_next_slot():
+    # #28 AC1: "Forza esecuzione" alle 10:16:30 manda l'orario del prossimo slot (10:30)
+    _, queue, clock = wire_with_clock(datetime(2026, 12, 9, 10, 16, 30, tzinfo=UTC))
+    client = TestClient(app)
+    next_slot = {"X-CloudScheduler-ScheduleTime": "2026-12-09T10:30:00Z"}
+    manual = client.post("/runs", json={"flow": "main"}, headers=next_slot).json()
+    assert manual["run_key"] == "main@2026-12-09T10:16:00+00:00" and manual["enqueued"]
+
+    clock.now = datetime(2026, 12, 9, 10, 30, 1, 400000, tzinfo=UTC)
+    scheduled = client.post(
+        "/runs",
+        json={"flow": "main"},
+        headers={"X-CloudScheduler-ScheduleTime": "2026-12-09T10:30:01Z"},
+    ).json()
+    assert scheduled["run_key"] == "main@2026-12-09T10:30:00+00:00" and scheduled["enqueued"]
+    assert len(queue.tasks) == 2
+
+
+def test_scheduler_delay_seconds_are_not_in_run_key():
+    # #28 AC2
+    wire_with_clock(NOW)
+    header = {"X-CloudScheduler-ScheduleTime": "2026-12-09T10:15:01.700Z"}
+    resp = TestClient(app).post("/runs", json={"flow": "main"}, headers=header)
+    assert resp.json()["run_key"] == RUN_KEY
+
+
+def test_scheduler_retry_on_same_slot_is_duplicate():
+    # #28 AC3: lo Scheduler ritenta con lo stesso header
+    _, queue, clock = wire_with_clock(NOW)
+    client = TestClient(app)
+    header = {"X-CloudScheduler-ScheduleTime": "2026-12-09T10:15:01Z"}
+    assert client.post("/runs", json={"flow": "main"}, headers=header).json()["enqueued"]
+    clock.now = NOW.replace(minute=17)
+    assert not client.post("/runs", json={"flow": "main"}, headers=header).json()["enqueued"]
+    assert len(queue.tasks) == 1

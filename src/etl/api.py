@@ -143,6 +143,8 @@ def create_run(
             slot = datetime.fromisoformat(x_cloudscheduler_scheduletime)
         except ValueError as exc:
             raise HTTPException(422, "X-CloudScheduler-ScheduleTime non valido") from exc
+        if slot.tzinfo is not None:
+            slot = service.slot_from_schedule_time(slot, req.flow)
     if slot is None or slot.tzinfo is None:
         raise HTTPException(422, "slot mancante o senza fuso orario")
 
