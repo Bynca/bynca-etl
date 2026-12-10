@@ -1,7 +1,7 @@
 """Bootstrap di un ambiente (livello 1, ADR 0002). Idempotente: si può rilanciare quando si vuole.
 
 Crea il bucket dello stato di Terraform (#6), pool e provider WIF e gli account
-terraform-plan e terraform-apply (#7). Le API di base arrivano con #8.
+terraform-plan e terraform-apply (#7). Prima di tutto attiva le API di base (#21).
 """
 
 import argparse
@@ -128,6 +128,27 @@ class Env:
         return f"{account_id}@{self.project}.iam.gserviceaccount.com"
 
 
+# --- API di base (#21): senza, la pipeline non riesce a leggere il progetto ---
+
+BASE_APIS = [
+    "cloudresourcemanager.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "serviceusage.googleapis.com",
+    "storage.googleapis.com",
+]
+
+
+def ensure_base_apis(env: Env, dry_run: bool, run: Runner = _gcloud) -> list[str]:
+    project = f"--project={env.project}"
+    services = ["gcloud", "services"]
+    found = run([*services, "list", "--enabled", project, "--format=value(config.name)"])
+    if found.returncode != 0:
+        raise RuntimeError(f"lettura delle API fallita: {found.stderr.strip()}")
+    missing = [api for api in BASE_APIS if api not in found.stdout.split()]
+    return _apply([[*services, "enable", *missing, project]] if missing else [], dry_run, run)
+
+
 # --- Bucket dello stato (#6) ---
 
 
@@ -239,7 +260,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Bootstrap di un ambiente GCP (ADR 0002)")
     p.add_argument("--config", type=Path, default=Path("tools/bootstrap/config.example.toml"))
     p.add_argument("--dry-run", action="store_true", help="mostra i comandi senza eseguirli")
-    p.add_argument("--step", choices=["all", "state", "wif"], default="all")
+    p.add_argument("--step", choices=["all", "apis", "state", "wif"], default="all")
     a = p.parse_args()
     cfg = tomllib.loads(a.config.read_text(encoding="utf-8"))["project"]
     env = Env(
@@ -250,6 +271,8 @@ def main() -> None:
     )
     print(f"[{'DRY-RUN' if a.dry_run else 'RUN'}] {cfg['name']} | {env.project} ({env.region})")
 
+    if a.step in ("all", "apis"):
+        _report("API di base", ensure_base_apis(env, a.dry_run))
     if a.step in ("all", "state"):
         _report(f"Bucket dello stato gs://{env.bucket}", ensure_state_bucket(env, a.dry_run))
     if a.step in ("all", "wif"):

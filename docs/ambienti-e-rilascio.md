@@ -16,7 +16,7 @@ Un progetto GCP per ambiente, stesso codice Terraform ([ADR 0002](adr/0002-ambie
 | Livello | Cosa | Chi |
 |---|---|---|
 | 0 · Progetto | Progetto, fatturazione, budget | La persona |
-| 1 · Bootstrap | Bucket dello stato (`--step state`, #6); pool e provider WIF, account `terraform-plan` e `terraform-apply` (`--step wif`, #7); API di base (#8) | La persona, con `tools/bootstrap/bootstrap.py` |
+| 1 · Bootstrap | API di base (`--step apis`, #21); bucket dello stato (`--step state`, #6); pool e provider WIF, account `terraform-plan` e `terraform-apply` (`--step wif`, #7) | La persona, con `tools/bootstrap/bootstrap.py` |
 | 2 · Ambiente | Tutto il resto | La pipeline, con `terraform apply` |
 
 ## Stato di Terraform
