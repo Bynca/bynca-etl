@@ -11,6 +11,9 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 **Run**
 - Run in serie su Cloud Tasks e registrate su Firestore: lo stesso slot non parte due volte, `force` rilancia una run chiusa (#2).
 
+**Dati**
+- Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
+
 **Osservabilità**
 - Dashboard `EGM Mini ETL`: numeri delle ultime 24 ore, grafici e tabelle per run, problemi con la causa (#5).
 - Sette alert via email, ognuno con il link al runbook (#4).

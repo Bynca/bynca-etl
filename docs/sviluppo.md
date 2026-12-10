@@ -56,6 +56,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `QUEUE_BACKEND` | `memory` | `memory` oppure `redis` |
 | `STORE_BACKEND` | `sqlite` | Unico valore oggi |
 | `SQLITE_PATH` | `./data/egm_mini_etl.db` | File SQLite |
+| `FILES_DIR` | `./data/files` | Archivio dei file del crawler (PDF, Markdown, JSON). Su GCP è `/mnt/files`, cioè il bucket `<PROJECT_ID>-files` |
 | `REDIS_URL` | `redis://localhost:6379/0` | Solo con `QUEUE_BACKEND=redis` |
 | `MAX_RETRIES` | `3` | Tentativi di `extract` sugli errori transitori |
 | `RUN_LEDGER_BACKEND` | `memory` | Registro delle run: `memory` oppure `firestore` (su GCP) |

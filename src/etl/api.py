@@ -1,6 +1,7 @@
 import logging
 import uuid
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request, status
@@ -87,6 +88,12 @@ def health(request: Request) -> dict[str, str]:
     queue = request.app.state.queue
     if isinstance(queue, QueueRedis) and not queue.ping():
         raise HTTPException(status_code=503, detail="Redis non raggiungibile")
+    files_dir = Path(settings.files_dir)
+    try:
+        files_dir.mkdir(parents=True, exist_ok=True)
+        (files_dir / ".prova").touch()
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail="Archivio dei file non scrivibile") from exc
     return {"status": "ok", "env": settings.app_env, "queue": settings.queue_backend}
 
 
