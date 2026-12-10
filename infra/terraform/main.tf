@@ -83,6 +83,15 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "TASKS_INVOKER_SA"
         value = google_service_account.tasks_invoker.email
       }
+      env {
+        name = "CRAWL4AI_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.crawl4ai_api_key.secret_id
+            version = "latest"
+          }
+        }
+      }
     }
   }
 
@@ -93,7 +102,10 @@ resource "google_cloud_run_v2_service" "api" {
     ]
   }
 
-  depends_on = [google_project_service.apis]
+  depends_on = [
+    google_project_service.apis,
+    google_secret_manager_secret_iam_member.runtime_reads_crawl4ai_api_key,
+  ]
 }
 
 # Servizio privato: solo lo Scheduler può invocarlo, con token OIDC.

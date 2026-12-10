@@ -64,6 +64,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `TASKS_INVOKER_SA` | vuoto | Account che firma il token OIDC dei task, impostato da Terraform |
 | `TASKS_TARGET_URL` | vuoto | URL del servizio per i task; se è vuoto si usa l'host della richiesta a `/runs` |
 | `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |
+| `CRAWL4AI_API_KEY` | vuoto | Chiave di crawl4ai: un secret, su GCP arriva da Secret Manager |
 | `LOCK_TTL_MINUTES` | `25` | Scadenza del lucchetto, maggiore del `dispatch_deadline` (20 minuti) |
 
 **Dove va cosa:**
@@ -82,9 +83,9 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 Servono due PR, perché Cloud Run non parte se il secret non ha ancora un valore.
 
 1. **Prima PR:** in `infra/terraform/secrets.tf` il secret, vuoto, e il permesso di lettura per l'account di runtime.
-2. **Dopo il merge, la persona** copia il valore negli appunti e lo carica. Così non compare sullo schermo né nella cronologia:
+2. **Dopo il merge, la persona** carica il valore dagli appunti, così non compare sullo schermo né nella cronologia. **L'ordine conta:** prima si incolla il comando nel terminale senza premere Invio, poi si copia il valore, poi si preme Invio.
    ```bash
-   pbpaste | gcloud secrets versions add <nome-del-secret> --data-file=- --project=<PROJECT_ID>
+   pbpaste | tr -d '\n' | gcloud secrets versions add <nome-del-secret> --data-file=- --project=<PROJECT_ID>
    ```
 3. **Seconda PR:** Cloud Run lo riceve come variabile d'ambiente (`value_source.secret_key_ref` in `infra/terraform/main.tf`) e l'app lo legge in `src/etl/config.py` come `SecretStr`.
 

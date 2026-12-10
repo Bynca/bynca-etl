@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,9 @@ class Settings(BaseSettings):
     tasks_target_url: str = ""  # vuoto: si usa l'host della richiesta a /runs
     max_wait_minutes: int = 15
     lock_ttl_minutes: int = 25
+
+    # Secret Manager su GCP, .env in locale (#13). SecretStr: stampandolo si vede solo "***".
+    crawl4ai_api_key: SecretStr = SecretStr("")
 
 
 def get_settings() -> Settings:
