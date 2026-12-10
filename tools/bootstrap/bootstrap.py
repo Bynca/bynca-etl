@@ -52,6 +52,7 @@ APPLY = Account(
         "roles/datastore.owner",
         "roles/logging.configWriter",
         "roles/monitoring.editor",
+        "roles/secretmanager.admin",
     ),
     "roles/storage.objectUser",
 )

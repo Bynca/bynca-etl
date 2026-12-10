@@ -134,7 +134,7 @@ def test_wif_creates_accounts_and_second_run_changes_nothing():
     apply_wif = fake.policies["terraform-apply@prj.iam.gserviceaccount.com"]["bindings"][0]
     assert plan_wif["members"][0].endswith("/attribute.repository/Bynca/bynca-etl")
     assert apply_wif["members"][0].endswith("/attribute.ref/refs/heads/main")
-    assert len(first) == 19
+    assert len(first) == 20
     assert wif(fake) == []
 
 
@@ -146,7 +146,7 @@ def test_wif_realigns_a_provider_with_a_different_condition():
 
 def test_wif_dry_run_writes_nothing():
     fake = FakeIam(dict(ALIGNED))
-    assert len(wif(fake, dry_run=True)) == 19
+    assert len(wif(fake, dry_run=True)) == 20
     assert fake.writes == []
 
 
