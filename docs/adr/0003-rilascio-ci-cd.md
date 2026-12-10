@@ -41,6 +41,7 @@ feat/12-xyz ──PR──► main ──(automatico)──► TEST
 
 **Regole comuni:**
 - **Un solo rilascio alla volta per ambiente:** `concurrency: release-<env>`, senza cancellare quello in corso.
+- **La pipeline non cancella:** se il piano di TEST distrugge o sostituisce risorse, il rilascio si ferma e l'`apply` lo lancia la persona (aggiunta del 2026-12-10, #21).
 - **Prima l'infrastruttura, poi l'applicazione.** Terraform non tocca l'immagine (`ignore_changes`), il deploy tocca solo l'immagine.
 - **Nessuna chiave JSON di service account:** solo WIF, con le variabili del GitHub Environment.
 - **Le action di terze parti** si fissano a una versione. Dependabot le aggiorna, insieme alle dipendenze Python.
@@ -93,7 +94,7 @@ Ogni GitHub Environment (`test`, `prod`) contiene:
 - `GCP_TERRAFORM_APPLY_SA`
 - `GCP_DEPLOY_SA`
 - `TF_STATE_BUCKET`
-- `ALERT_EMAIL`
+- `ALERT_EMAIL`, come **secret** e non come variabile (modifica del 2026-12-10, #21: il repository è pubblico e le variabili si leggono nei log)
 
 Le stampa il bootstrap (ADR 0002). Se gli Environments non fossero disponibili sul piano attuale, si usano variabili di repository con prefisso `TEST_`/`PROD_` e il workflow sceglie il prefisso giusto.
 

@@ -1,6 +1,7 @@
 name: Deploy
 
 # Rilascio su TEST: da solo dopo ogni CI verde su main, oppure a mano (ADR 0003, #10).
+# Prima l'infrastruttura (#21), poi l'applicazione.
 on:
   workflow_run:
     workflows: ["CI"]
@@ -21,12 +22,48 @@ env:
   SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
-  deploy:
+  infra:
     # event == 'push': una PR da un fork con un branch chiamato "main" non deve arrivare qui
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # necessario per WIF
+    env:
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+    defaults:
+      run:
+        shell: bash # con pipefail: un errore a metà non passa inosservato
+        working-directory: infra/terraform
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: ./.github/actions/terraform
+        with:
+          account: terraform-apply
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Fermati se il piano cancella qualcosa
+        run: |
+          deleted=$(terraform show -json tfplan | jq -r '.resource_changes[]? | select(.change.actions | index("delete")) | .address')
+          if [ -n "$deleted" ]; then
+            echo "::error::Il piano cancella risorse: non applico. Vedi docs/ambienti-e-rilascio.md. ${deleted//$'\n'/, }"
+            exit 1
+          fi
+
+      - run: terraform apply -input=false -no-color tfplan
+
+  deploy:
+    needs: infra
     runs-on: ubuntu-latest
     permissions:
       contents: read

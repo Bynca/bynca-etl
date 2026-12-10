@@ -8,4 +8,4 @@
 - Non committare mai `infra/terraform/.terraform/` o `*.tfstate*`.
 - Log: contesto di run automatico, trace da `X-Cloud-Trace-Context`, eventi `run.*` (ADR 0004). Query per run: `jsonPayload.run_key="<run_key>"`.
 - Alert email in `infra/terraform/monitoring.tf` (ADR 0004); indirizzo solo in `TF_VAR_alert_email` (`.env`), runbook in `docs/runbook.md`. Error Reporting attivo. Dashboard `EGM Mini ETL` (`dashboard.json.tftpl`, link: `terraform output dashboard_url`).
-- Terraform: stato su GCS (`gs://<project>-tfstate/test`, `terraform init -backend-config=envs/test.gcs.tfbackend`), `apply` lanciato dalla persona; il deploy su TEST è il workflow Deploy, automatico dopo la CI verde su `main` (avvio manuale sempre possibile).
+- Terraform: stato su GCS (`gs://<project>-tfstate/test`, `terraform init -backend-config=envs/test.gcs.tfbackend`), `apply` automatico nel workflow Deploy dopo il merge su `main` (quindi il via al merge vale anche per l'`apply`), a mano dalla persona solo se il piano cancella risorse; il deploy su TEST è il workflow Deploy, automatico dopo la CI verde su `main` (avvio manuale sempre possibile).

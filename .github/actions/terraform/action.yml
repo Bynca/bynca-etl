@@ -1,0 +1,30 @@
+name: Terraform pronto all'uso
+description: Accesso a GCP con WIF, Terraform alla versione fissata e stato di TEST collegato (#21)
+
+inputs:
+  account:
+    description: terraform-plan (sola lettura) oppure terraform-apply (solo da main)
+    required: true
+  project_id:
+    required: true
+    description: Progetto GCP
+  workload_identity_provider:
+    required: true
+    description: Provider WIF
+
+runs:
+  using: composite
+  steps:
+    - uses: google-github-actions/auth@v2
+      with:
+        workload_identity_provider: ${{ inputs.workload_identity_provider }}
+        service_account: ${{ inputs.account }}@${{ inputs.project_id }}.iam.gserviceaccount.com
+
+    - uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: 1.17.3 # come in locale; vedi required_version in providers.tf
+        terraform_wrapper: false # il wrapper nasconde il codice di uscita del plan
+
+    - shell: bash
+      working-directory: infra/terraform
+      run: terraform init -input=false -no-color -backend-config=envs/test.gcs.tfbackend

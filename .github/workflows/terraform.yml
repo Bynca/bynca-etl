@@ -1,0 +1,84 @@
+name: Terraform
+
+# Sola lettura: il piano sulle PR e il controllo settimanale delle derive (#21).
+# L'apply sta in deploy.yml, prima del deploy.
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - ".github/actions/terraform/**"
+      - ".github/workflows/terraform.yml"
+  schedule:
+    - cron: "0 6 * * 1" # lunedì, 06:00 UTC
+  workflow_dispatch:
+
+env:
+  TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+
+jobs:
+  plan:
+    # le PR dai fork non ricevono secret né identità
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # WIF
+      pull-requests: write # commento col piano
+    defaults:
+      run:
+        shell: bash # con pipefail: un errore a metà non passa inosservato
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/terraform
+        with:
+          account: terraform-plan
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - run: terraform fmt -check -recursive
+      - run: terraform validate -no-color
+      - run: terraform plan -input=false -no-color -lock=false -out=tfplan
+
+      # Il repository è pubblico: nel commento l'email non deve comparire mai.
+      - name: Commento col piano
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          plan=$(terraform show -no-color tfplan)
+          plan=${plan//"$TF_VAR_alert_email"/***}
+          summary=$(grep -E '^(Plan:|No changes)' <<< "$plan" || echo "Cambiano solo gli output")
+          {
+            echo "### Cosa cambierebbe su TEST"
+            echo "**${summary}**"
+            echo
+            echo "<details><summary>Piano completo</summary>"
+            echo
+            echo '```'
+            head -c 60000 <<< "$plan"
+            echo '```'
+            echo "</details>"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file "$RUNNER_TEMP/comment.md"
+
+  drift:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # WIF
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/terraform
+        with:
+          account: terraform-plan
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      # -detailed-exitcode: 0 nessuna differenza, 2 differenze (il passo diventa rosso)
+      - name: Cerca differenze fra il codice e TEST
+        working-directory: infra/terraform
+        run: terraform plan -input=false -no-color -lock=false -detailed-exitcode

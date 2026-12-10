@@ -72,7 +72,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 |---|---|
 | Configurazione non segreta | Variabili d'ambiente del servizio, in Terraform |
 | Secret (token, password, chiavi di API) | Secret Manager, mai nel repository né nei log. Da realizzare in #13 |
-| Valori personali (email per gli alert) | Oggi `TF_VAR_alert_email` nel `.env` locale; con #21 una variabile del GitHub Environment, passata a Terraform come `TF_VAR_*` |
+| Valori personali (email per gli alert) | `TF_VAR_alert_email` nel `.env` locale e secret `ALERT_EMAIL` su GitHub. Non una variabile di GitHub: il repository è pubblico e le variabili si leggono nei log |
 | Credenziali della CI verso GCP | Nessuna chiave: Workload Identity Federation (WIF) |
 
 `.env` è in `.gitignore`. Nel repository va solo `.env.example`.

@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = "~> 1.17.0" # la CI usa 1.17.3 (.github/actions/terraform)
 
   # Stato su GCS, un bucket per progetto (#6). Bucket e prefisso per ambiente:
   # terraform init -backend-config=envs/<env>.gcs.tfbackend

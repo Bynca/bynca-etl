@@ -17,7 +17,7 @@ Un progetto GCP per ambiente, stesso codice Terraform ([ADR 0002](adr/0002-ambie
 |---|---|---|
 | 0 · Progetto | Progetto, fatturazione, budget | La persona |
 | 1 · Bootstrap | Bucket dello stato (`--step state`, #6); pool e provider WIF, account `terraform-plan` e `terraform-apply` (`--step wif`, #7); API di base (#8) | La persona, con `tools/bootstrap/bootstrap.py` |
-| 2 · Ambiente | Tutto il resto | La pipeline, con `terraform apply` (#21) |
+| 2 · Ambiente | Tutto il resto | La pipeline, con `terraform apply` |
 
 ## Stato di Terraform
 
@@ -28,11 +28,23 @@ uv run python tools/bootstrap/bootstrap.py --step state --dry-run   # mostra cos
 uv run python tools/bootstrap/bootstrap.py --step state             # "Nessuna modifica" se c'è già
 ```
 
-Il file `infra/terraform/envs/<env>.gcs.tfbackend` dice a Terraform quale bucket e quale cartella usare. Così lo stato è lo stesso da qualsiasi macchina e, con #21, dalla pipeline.
+Il file `infra/terraform/envs/<env>.gcs.tfbackend` dice a Terraform quale bucket e quale cartella usare. Così lo stato è lo stesso da qualsiasi macchina e dalla pipeline.
 
 ## Applicare una modifica
 
-**Oggi** `terraform apply` si lancia a mano. Il `.env` deve contenere `TF_VAR_alert_email`: senza, `terraform plan` chiede l'indirizzo.
+Si cambia `infra/terraform/` in una PR, e il resto lo fa la pipeline:
+
+1. **Sulla PR** arriva un commento con il piano: cosa cambierebbe su TEST.
+2. **Dopo il merge** il workflow Deploy applica il piano, prima di pubblicare l'applicazione. **Il merge vale come via libera.**
+3. **Ogni lunedì** il workflow Terraform cerca differenze fra il codice e TEST. Se è rosso, qualcuno ha cambiato qualcosa a mano: o si riporta la modifica nel codice, o si rilancia il Deploy, che rimette le cose come nel codice.
+
+### Se il Deploy si ferma con "Il piano cancella risorse"
+
+È una protezione: la pipeline non cancella niente da sola. Leggi nel messaggio cosa sparirebbe. Se è quello che vuoi, applica a mano e poi rilancia il Deploy (`gh workflow run Deploy --ref main`). Se non lo è, correggi con una PR.
+
+### A mano
+
+Serve solo in quel caso. Il `.env` deve contenere `TF_VAR_alert_email`; nella pipeline è il secret `ALERT_EMAIL`.
 
 ```bash
 set -a && source .env && set +a
@@ -40,7 +52,7 @@ cd infra/terraform && terraform init -backend-config=envs/test.gcs.tfbackend
 terraform plan -out=tfplan && terraform apply tfplan && rm tfplan
 ```
 
-Dopo l'`apply`, `terraform plan` deve rispondere "No changes". Le modifiche a `infra/terraform/` passano comunque da una PR.
+Dopo l'`apply`, `terraform plan` deve rispondere "No changes".
 
 Due persone (o la persona e la pipeline) non possono fare `apply` insieme: il backend GCS blocca lo stato durante l'operazione.
 
@@ -50,7 +62,7 @@ GitHub Actions entra in GCP con WIF, senza chiavi. Il provider accetta solo ques
 
 | Account | Gestito da | Permessi | Da quale ref |
 |---|---|---|---|
-| `terraform-plan` | bootstrap | sola lettura (`viewer`, `iam.securityReviewer`); legge lo stato senza lucchetto (`plan -lock=false`) | qualsiasi (piani sulle PR, #21) |
+| `terraform-plan` | bootstrap | sola lettura (`viewer`, `iam.securityReviewer`); legge lo stato senza lucchetto (`plan -lock=false`) | qualsiasi (piani sulle PR, controllo settimanale) |
 | `terraform-apply` | bootstrap | i servizi gestiti da Terraform, più `projectIamAdmin` per i ruoli di runtime; scrive lo stato | `refs/heads/main` |
 | `egm-mini-etl-deploy` | Terraform | `run.developer` e `run.invoker` (per la prova finale) sul solo servizio, `artifactregistry.writer` sul solo repository, `serviceAccountUser` sul solo account di runtime; sul progetto solo `run.viewer` (sola lettura), perché `gcloud run deploy` legge lo stato dell'operazione | `refs/heads/main` |
 
@@ -71,14 +83,14 @@ feat/<issue>-<slug> ──PR──► main ──(automatico)──► TEST
 - Ogni modifica parte da una issue e arriva su `main` **solo tramite PR**. `main` è protetto: servono i controlli `test` e `docker-build` verdi e non sono ammessi push diretti, nemmeno dagli admin.
 - **CI** (`.github/workflows/ci.yml`), a ogni PR e push su `main`: lint, test, build Docker.
 - **Deploy su TEST** (`.github/workflows/deploy.yml`): parte da solo dopo ogni merge, se la CI su `main` è verde. Uno alla volta:
-  1. costruisce l'immagine del commit e la pubblica;
-  2. aggiorna Cloud Run con quell'immagine, indicata per impronta (digest) e non per nome;
-  3. **prova finale** (`tools/smoke_test.py`): chiama `/health` e lancia una run vera. Se non finisce `completed`, il deploy è rosso.
+  1. applica le modifiche all'infrastruttura, se ce ne sono ([come funziona](#applicare-una-modifica));
+  2. costruisce l'immagine del commit e la pubblica;
+  3. aggiorna Cloud Run con quell'immagine, indicata per impronta (digest) e non per nome;
+  4. **prova finale** (`tools/smoke_test.py`): chiama `/health` e lancia una run vera. Se non finisce `completed`, il deploy è rosso.
 
   **Se il deploy è rosso alla prova finale**, la versione nuova è già in linea: guarda il [runbook](runbook.md#errori-del-servizio) per tornare a quella prima.
 
   Si può lanciare anche a mano: Actions → Deploy → Run workflow, oppure `gh workflow run Deploy --ref main`.
 
 > Da completare:
-> - piano Terraform sulle PR e controllo settimanale delle derive (#21);
 > - rilascio PROD dal tag con promozione per digest e rollback (#11).

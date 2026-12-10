@@ -43,8 +43,7 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 |---|---|
 | ✅ Run in serie, senza doppioni | [ADR 0001](docs/adr/0001-coda-store-worker-gcp.md) |
 | ✅ Dashboard, 7 alert via email, errori raggruppati | [Osservabilità](docs/osservabilita.md) |
-| ✅ Deploy automatico su TEST dopo ogni merge | [Ambienti e rilascio](docs/ambienti-e-rilascio.md#rilascio) |
-| 🚧 `terraform apply` ancora a mano | #21 |
+| ✅ Dopo ogni merge, infrastruttura e applicazione si aggiornano da sole su TEST | [Ambienti e rilascio](docs/ambienti-e-rilascio.md#rilascio) |
 | 🚧 Un solo ambiente, TEST | #8, #9 |
 | ⚠️ Fonti simulate, e dati salvati su SQLite in `/tmp`: si perdono a ogni nuova istanza | #22 |
 
