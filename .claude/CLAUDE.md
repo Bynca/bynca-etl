@@ -2,10 +2,10 @@
 
 - Repo: `Bynca/bynca-etl` (FastAPI + pipeline ETL `extract` -> `transform` -> `load`). `main` protetto: solo PR con CI verde, merge solo dopo il via della persona.
 - GCP project: `project-4f993c8c-6133-4d5d-874`, region: `europe-west1`.
-- Risorse GCP: Cloud Run `egm-mini-etl-api`, Artifact Registry `europe-west1-docker.pkg.dev/project-4f993c8c-6133-4d5d-874/egm-mini-etl`, Cloud Scheduler `egm-mini-etl-schedule` (`*/15 * * * *`, `Europe/Rome`, `POST /runs`), Cloud Tasks `etl-main` (1 task alla volta) → `POST /tasks/main`, registro Firestore `runs/{run_key}`, deploy CI/CD via GitHub Actions + WIF su `main`. Identità: `terraform-plan` (lettura, ogni ref), `terraform-apply` e `egm-mini-etl-deploy` (solo `refs/heads/main`), vedi README → Ambienti.
+- Risorse GCP: Cloud Run `egm-mini-etl-api`, Artifact Registry `europe-west1-docker.pkg.dev/project-4f993c8c-6133-4d5d-874/egm-mini-etl`, Cloud Scheduler `egm-mini-etl-schedule` (`*/15 * * * *`, `Europe/Rome`, `POST /runs`), Cloud Tasks `etl-main` (1 task alla volta) → `POST /tasks/main`, registro Firestore `runs/{run_key}`, deploy CI/CD via GitHub Actions + WIF su `main`. Identità: `terraform-plan` (lettura, ogni ref), `terraform-apply` e `egm-mini-etl-deploy` (solo `refs/heads/main`), vedi `docs/ambienti-e-rilascio.md`.
 - Prima dei comandi GCP/Terraform: `set -a && source .env && set +a`.
 - Prima di commit/push: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -v`.
 - Non committare mai `infra/terraform/.terraform/` o `*.tfstate*`.
 - Log: contesto di run automatico, trace da `X-Cloud-Trace-Context`, eventi `run.*` (ADR 0004). Query per run: `jsonPayload.run_key="<run_key>"`.
-- Alert email in `infra/terraform/monitoring.tf` (ADR 0004); indirizzo solo in `TF_VAR_alert_email` (`.env`), runbook nel `README.md`. Error Reporting attivo. Dashboard `EGM Mini ETL` (`dashboard.json.tftpl`, link: `terraform output dashboard_url`).
+- Alert email in `infra/terraform/monitoring.tf` (ADR 0004); indirizzo solo in `TF_VAR_alert_email` (`.env`), runbook in `docs/runbook.md`. Error Reporting attivo. Dashboard `EGM Mini ETL` (`dashboard.json.tftpl`, link: `terraform output dashboard_url`).
 - Terraform: stato su GCS (`gs://<project>-tfstate/test`, `terraform init -backend-config=envs/test.gcs.tfbackend`), `apply` lanciato dalla persona; il deploy dell'immagine è il workflow Deploy, avviato a mano.

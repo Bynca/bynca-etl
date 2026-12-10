@@ -1,0 +1,78 @@
+# Sviluppo in locale
+
+[← README](../README.md)
+
+**Prerequisiti:** [uv](https://docs.astral.sh/uv/), e Docker solo per il flusso completo con Redis.
+
+```bash
+git clone https://github.com/Bynca/bynca-etl.git && cd bynca-etl
+uv sync                       # crea .venv e installa le dipendenze
+cp .env.example .env          # configurazione locale (vedi Configurazione)
+uv run ruff check . && uv run ruff format --check .
+uv run pytest -v
+```
+
+## API da sola, con la coda in memoria
+
+```bash
+uv run uvicorn etl.api:app --app-dir src --reload
+curl -s localhost:8000/health
+```
+
+Lancia una run: in locale il task gira subito, nello stesso processo (`TASK_QUEUE_BACKEND=inline`).
+
+```bash
+curl -s -X POST localhost:8000/runs -H 'content-type: application/json' \
+  -d "{\"flow\": \"main\", \"slot\": \"$(date -u +%Y-%m-%dT%H:%M:00Z)\"}"
+# risposta: {"run_key": "main@...", "enqueued": true, "status": "completed"}
+```
+
+Ripetendo la stessa richiesta ottieni `"enqueued": false`: è lo stesso slot, quindi la stessa run. Aggiungi `"force": true` per rilanciarla.
+
+**Lanci manuali su GCP:** usa `POST /runs` con `slot` o `force`. "Forza esecuzione" dello Scheduler (`gcloud scheduler jobs run`) va bene per una prova: la run prende l'ora attuale come slot e non occupa lo slot programmato successivo.
+
+## Flusso completo con Redis e i tre worker
+
+Se `docker compose` non esiste sul tuo sistema, usa `docker-compose`, con il trattino: i comandi sono gli stessi.
+
+```bash
+docker compose up --build
+curl -s -X POST localhost:8000/jobs -H 'content-type: application/json' -d '{}'
+# risposta: {"job_id": "<id>", "status": "queued"}
+curl -s localhost:8000/jobs/<id>    # dopo qualche secondo: "completed"
+docker compose down
+```
+
+Per simulare un errore transitorio, nel corpo della richiesta metti `{"simulate_transient_error": true}`.
+
+## Configurazione
+
+Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud Run dalla definizione del servizio in Terraform.
+
+| Variabile | Default | Significato |
+|---|---|---|
+| `APP_ENV` | `local` | Nome dell'ambiente, compare in `/health` |
+| `LOG_LEVEL` | `INFO` | Livello dei log JSON |
+| `QUEUE_BACKEND` | `memory` | `memory` oppure `redis` |
+| `STORE_BACKEND` | `sqlite` | Unico valore oggi |
+| `SQLITE_PATH` | `./data/egm_mini_etl.db` | File SQLite |
+| `REDIS_URL` | `redis://localhost:6379/0` | Solo con `QUEUE_BACKEND=redis` |
+| `MAX_RETRIES` | `3` | Tentativi di `extract` sugli errori transitori |
+| `RUN_LEDGER_BACKEND` | `memory` | Registro delle run: `memory` oppure `firestore` (su GCP) |
+| `TASK_QUEUE_BACKEND` | `inline` | `inline` esegue il task subito; `cloudtasks` lo crea su Cloud Tasks (su GCP) |
+| `GCP_PROJECT_ID`, `GCP_REGION` | vuoto, `europe-west1` | Solo su GCP, li imposta Terraform |
+| `TASKS_INVOKER_SA` | vuoto | Account che firma il token OIDC dei task, impostato da Terraform |
+| `TASKS_TARGET_URL` | vuoto | URL del servizio per i task; se è vuoto si usa l'host della richiesta a `/runs` |
+| `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |
+| `LOCK_TTL_MINUTES` | `25` | Scadenza del lucchetto, maggiore del `dispatch_deadline` (20 minuti) |
+
+**Dove va cosa:**
+
+| Tipo di valore | Dove |
+|---|---|
+| Configurazione non segreta | Variabili d'ambiente del servizio, in Terraform |
+| Secret (token, password, chiavi di API) | Secret Manager, mai nel repository né nei log. Da realizzare in #13 |
+| Valori personali (email per gli alert) | Oggi `TF_VAR_alert_email` nel `.env` locale; con #21 una variabile del GitHub Environment, passata a Terraform come `TF_VAR_*` |
+| Credenziali della CI verso GCP | Nessuna chiave: Workload Identity Federation (WIF) |
+
+`.env` è in `.gitignore`. Nel repository va solo `.env.example`.
