@@ -31,3 +31,37 @@ variable "schedule_cron" {
   default     = "*/15 * * * *"
   description = "Espressione cron per Cloud Scheduler"
 }
+
+variable "alert_email" {
+  type        = string
+  sensitive   = true
+  description = "Indirizzo degli alert. Mai nei file versionati: arriva da TF_VAR_alert_email (.env locale, poi GitHub Environment con #21)"
+}
+
+variable "runbook_url" {
+  type        = string
+  default     = "https://github.com/Bynca/bynca-etl/blob/main/README.md"
+  description = "README con il runbook: ogni alert punta alla sua sottosezione"
+}
+
+variable "alert_thresholds" {
+  type = object({
+    failed_runs_15m   = number # run.failed in 15 minuti, oltre cui scatta
+    skipped_runs_1h   = number # run.skipped in un'ora, oltre cui scatta
+    p95_duration_ms   = number # durata p95 in un'ora
+    no_success_s      = number # secondi senza run.completed
+    queue_depth       = number # task in coda
+    queue_depth_for_s = number # per quanto tempo
+    http_5xx_15m      = number # risposte 5xx in 15 minuti, oltre cui scatta
+  })
+  default = {
+    failed_runs_15m   = 0
+    skipped_runs_1h   = 2
+    p95_duration_ms   = 900000
+    no_success_s      = 3600
+    queue_depth       = 2
+    queue_depth_for_s = 1800
+    http_5xx_15m      = 0
+  }
+  description = "Soglie degli alert (ADR 0004): regolabili per ambiente"
+}

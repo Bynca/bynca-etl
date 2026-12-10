@@ -15,6 +15,7 @@ Pipeline ETL asincrona in Python 3.12 con FastAPI su Cloud Run (`europe-west1`),
 
 ## Log
 - JSON con `severity`; durante una run `run_key` e `correlation_id` arrivano dal contesto (`etl.logging.log_context`): non passarli a mano.
+- Alert e metriche dai log dipendono dai nomi degli eventi: se cambi un evento `run.*`, aggiorna `infra/terraform/monitoring.tf` e il runbook.
 - Eventi `run.*` come da ADR 0004: `run.skipped` solo per run davvero `skipped` in Firestore, i duplicati sono `run.duplicate` con `reason`.
 
 ## Regole di lavoro
