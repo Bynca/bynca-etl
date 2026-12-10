@@ -148,3 +148,18 @@ def test_wif_dry_run_writes_nothing():
     fake = FakeIam(dict(ALIGNED))
     assert len(wif(fake, dry_run=True)) == 19
     assert fake.writes == []
+
+
+def test_base_apis_enables_only_the_missing_ones():
+    enabled = set(bootstrap.BASE_APIS[1:])
+
+    def gcloud(cmd):
+        if cmd[2] == "enable":
+            enabled.update(a for a in cmd[3:] if not a.startswith("--"))
+        return subprocess.CompletedProcess(cmd, 0, "\n".join(enabled), "")
+
+    missing = bootstrap.BASE_APIS[0]
+    assert bootstrap.ensure_base_apis(ENV, False, gcloud) == [
+        f"gcloud services enable {missing} --project=prj"
+    ]
+    assert bootstrap.ensure_base_apis(ENV, False, gcloud) == []

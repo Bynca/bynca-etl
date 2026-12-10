@@ -29,7 +29,7 @@ La persona vuole che ogni ambiente sia **automatizzato, ripetibile e portabile**
 - Il codice Terraform in `infra/terraform/` è **unico**. Cosa cambia tra gli ambienti sta in `infra/terraform/envs/<env>.tfvars`: progetto, regione, frequenza dello Scheduler, soglie degli alert.
 - I nomi delle risorse sono uguali in tutti gli ambienti (`egm-mini-etl-api`, `etl-main`…), perché ogni ambiente vive nel suo progetto.
 - Nei file `.tf` non compare nessun id di progetto.
-- **Valori non segreti ma personali**, come l'email degli alert: non stanno nei `tfvars` versionati. Arrivano dalla pipeline come `TF_VAR_*`, letti dalle variabili del GitHub Environment.
+- **Valori non segreti ma personali**, come l'email degli alert: non stanno nei `tfvars` versionati. Arrivano dalla pipeline come `TF_VAR_*`, letti da un **secret** di GitHub (modifica del 2026-12-10, #21: il repository è pubblico e le variabili si leggono nei log).
 - **Secret:** vanno in Secret Manager (#13).
 
 ### 2. Tre livelli, ciascuno con il suo esecutore

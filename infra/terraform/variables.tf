@@ -35,7 +35,13 @@ variable "schedule_cron" {
 variable "alert_email" {
   type        = string
   sensitive   = true
-  description = "Indirizzo degli alert. Mai nei file versionati: arriva da TF_VAR_alert_email (.env locale, poi GitHub Environment con #21)"
+  description = "Indirizzo degli alert. Mai nei file versionati: arriva da TF_VAR_alert_email (.env in locale, secret ALERT_EMAIL nella pipeline)"
+
+  # senza il secret la pipeline passerebbe una stringa vuota e cancellerebbe l'indirizzo
+  validation {
+    condition     = strcontains(var.alert_email, "@")
+    error_message = "Manca l'indirizzo degli alert: imposta TF_VAR_alert_email (in locale) o il secret ALERT_EMAIL (su GitHub)."
+  }
 }
 
 variable "runbook_url" {
