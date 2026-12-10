@@ -7,6 +7,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 ## [Non rilasciato]
 
 ### Aggiunto
+- Identità della pipeline (#7): `bootstrap.py --step wif` allinea pool e provider WIF e crea `terraform-plan` (sola lettura, ogni ref) e `terraform-apply` (solo da `main`); l'account di deploy passa a Terraform con permessi solo sul servizio, sul repository delle immagini e sull'account di runtime, e solo da `main`.
 - Stato di Terraform su GCS (`<project>-tfstate`, cartella per ambiente, versioning): `backend "gcs"` con `envs/test.gcs.tfbackend`, bucket creato da `tools/bootstrap/bootstrap.py --step state`, idempotente. Stato di TEST migrato (#6).
 - Alert via email in Terraform (`monitoring.tf`): metriche `etl/run_count` ed `etl/run_duration` dai log e sette alert (run fallita, run saltate, run lenta, nessuna run riuscita, coda che cresce, errori 5xx, Scheduler), ciascuno con il link al runbook (#4).
 - Runbook completo nel README, con le email di apertura e di chiusura degli alert (#4).

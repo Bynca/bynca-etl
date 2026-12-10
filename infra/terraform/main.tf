@@ -198,4 +198,48 @@ resource "google_service_account_iam_member" "runtime_acts_as_tasks_invoker" {
   member             = "serviceAccount:${google_service_account.etl_runtime.email}"
 }
 
-# WIF (pool github-actions-pool, SA egm-mini-etl-deploy) è gestito fuori da Terraform via gcloud.
+# --- Account di deploy della pipeline (#7) ---
+# Pool e provider WIF e gli account di Terraform li crea il bootstrap (tools/bootstrap/):
+# sono le credenziali con cui la pipeline lancia Terraform, quindi Terraform non li tocca.
+
+data "google_project" "this" {}
+
+# Creato a mano il 2026-12-07: lo adotto senza ricrearlo.
+import {
+  to = google_service_account.deploy
+  id = "projects/${var.project_id}/serviceAccounts/egm-mini-etl-deploy@${var.project_id}.iam.gserviceaccount.com"
+}
+
+resource "google_service_account" "deploy" {
+  account_id   = "egm-mini-etl-deploy"
+  display_name = "EGM Mini ETL GitHub Deploy SA"
+}
+
+# Solo dal ref dell'ambiente (test: main). Authoritative sul ruolo: toglie l'accesso da altri ref.
+resource "google_service_account_iam_binding" "deploy_wif" {
+  service_account_id = google_service_account.deploy.name
+  role               = "roles/iam.workloadIdentityUser"
+  members = [
+    "principalSet://iam.googleapis.com/projects/${data.google_project.this.number}/locations/global/workloadIdentityPools/${var.wif_pool_id}/attribute.ref/${var.deploy_ref}",
+  ]
+}
+
+resource "google_cloud_run_v2_service_iam_member" "deploy_developer" {
+  name     = google_cloud_run_v2_service.api.name
+  location = google_cloud_run_v2_service.api.location
+  role     = "roles/run.developer"
+  member   = "serviceAccount:${google_service_account.deploy.email}"
+}
+
+resource "google_artifact_registry_repository_iam_member" "deploy_writer" {
+  repository = google_artifact_registry_repository.repo.name
+  location   = google_artifact_registry_repository.repo.location
+  role       = "roles/artifactregistry.writer"
+  member     = "serviceAccount:${google_service_account.deploy.email}"
+}
+
+resource "google_service_account_iam_member" "deploy_acts_as_runtime" {
+  service_account_id = google_service_account.etl_runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deploy.email}"
+}

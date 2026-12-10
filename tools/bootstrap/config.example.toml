@@ -4,6 +4,8 @@ gcp_project_id = "project-4f993c8c-6133-4d5d-874"
 gcp_region = "europe-west1"
 github_repo = "Bynca/bynca-etl"
 github_branch = "main"
+# unico ref che può usare terraform-apply e il deploy (test: main; prod: i tag)
+apply_ref = "refs/heads/main"
 
 [services]
 cloud_run_service = "egm-mini-etl-api"
