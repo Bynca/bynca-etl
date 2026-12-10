@@ -1,0 +1,95 @@
+# Osservabilità
+
+[← README](../README.md)
+
+## Dashboard
+
+È il primo posto dove guardare. Il link lo stampa Terraform:
+
+```bash
+terraform -chdir=infra/terraform output dashboard_url
+```
+
+**Va tutto bene se** run fallite, run saltate e task in coda sono a 0 e non ci sono alert aperti.
+
+| Riga | Cosa mostra |
+|---|---|
+| Numeri delle ultime 24 ore | Run riuscite, fallite, saltate, durata p95, task in coda |
+| Run | Run per esito e tabella "Ultime run": ora, `run_key`, esito, durata, errore |
+| Durata | Media e p95, e tabella "Run più lente" |
+| Problemi | Righe `WARNING` e superiori con la causa, e alert aperti |
+| Traffico | Tentativi dello Scheduler per codice HTTP, richieste al servizio |
+| Dettaglio | Log `WARNING` e superiori |
+
+> **I riquadri sono vuoti?** Guarda il periodo in alto a destra: deve essere "Ultimo giorno", non un intervallo fisso.
+
+- Le tabelle sono query SQL di Log Analytics: contengono i log dal 2026-12-10 alle 16:52 UTC in poi.
+- La dashboard è in `infra/terraform/dashboard.json.tftpl`. Le modifiche fatte dalla pagina si salvano da sole, ma si perdono al primo `apply`: per tenerle vanno riportate nel file.
+
+## Log
+
+Log JSON su stdout, uno per riga, con il campo `severity` letto da Cloud Logging ([ADR 0004](adr/0004-osservabilita-monitoraggio.md)).
+
+- **Contesto della run:** quando un task prende il lucchetto, ogni riga emessa durante la run, anche dalla logica di business, riporta `run_key`, `correlation_id`, `flow` e `task_type` senza passarli a mano (`etl.logging.log_context`).
+- **Trace:** il campo `logging.googleapis.com/trace` viene dall'header `X-Cloud-Trace-Context`, quindi in Esplora log le righe di una richiesta si raggruppano.
+- **Errori:** lo stack trace sta nel campo `exception`, che Error Reporting riconosce.
+
+### Eventi del ciclo di vita
+
+Campo `event`:
+
+| Evento | Livello | Quando |
+|---|---|---|
+| `run.queued` | INFO | La run è registrata e il task creato |
+| `run.started` | INFO | Il task ha preso il lucchetto (`attempt`) |
+| `run.completed` | INFO | Run finita (`duration_ms`) |
+| `run.failed` | ERROR | Run fallita (`error`, stack trace): Cloud Tasks ritenta |
+| `run.skipped` | WARNING | `reason=max_wait`: la run ha aspettato troppo ed è `skipped` nel registro |
+| `run.duplicate` | INFO | Richiesta scartata, stato invariato. `reason`: `already_registered`, `running`, `closed` |
+| `run.duplicate` | WARNING | `reason=unknown_run`: task per una run che non è nel registro |
+| `run.manual` | INFO | Lancio manuale dello Scheduler: lo slot diventa l'ora attuale (#28) |
+
+`completed`, `failed` e `skipped` corrispondono sempre allo stato in Firestore. `run.duplicate` e `run.manual` restano fuori da metriche e alert.
+
+### Query pronte
+
+In Cloud Logging → Esplora log:
+
+```
+resource.type="cloud_run_revision"
+resource.labels.service_name="egm-mini-etl-api"
+severity>=WARNING
+```
+
+```
+resource.type="cloud_run_revision"
+jsonPayload.run_key="main@2026-12-09T10:15:00+00:00"
+```
+
+```
+resource.type="cloud_run_revision"
+jsonPayload.event="run.duplicate"
+```
+
+Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
+
+## Altri posti dove guardare
+
+Sostituisci `<PROJECT_ID>`.
+
+| Cosa | Dove nella console |
+|---|---|
+| Esecuzioni dello Scheduler ed esito | Cloud Scheduler → `egm-mini-etl-schedule` → Log |
+| Storico delle run: stato, tentativi, errori | Firestore → database `(default)` → collezione `runs` |
+| Task in attesa e tentativi | Cloud Tasks → `europe-west1` → `etl-main` |
+| Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
+| Eventi delle run | Esplora log, query `resource.type="cloud_run_revision"` e `jsonPayload.event:*` |
+| Errori raggruppati con lo stack trace | Error Reporting |
+| Alert aperti e storico degli incidenti | Monitoring → Alerting |
+| Metriche delle run (`etl/run_count`, `etl/run_duration`) | Monitoring → Metrics Explorer, metriche `logging/user/etl/*` |
+
+Per esempio: `https://console.cloud.google.com/firestore/databases/-default-/data/panel/runs?project=<PROJECT_ID>`.
+
+## Chiedere a Claude
+
+L'MCP `gcp-observability` (in `.mcp.json`) e le skill `cloud-logging-query-generation` e `cloud-monitoring-alert-configuration` permettono di chiedere in linguaggio naturale, per esempio "mostrami gli errori dell'ultima ora".

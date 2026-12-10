@@ -1,42 +1,39 @@
 # Changelog
 
-Le modifiche rilevanti del progetto, dalla più recente.
+Le modifiche rilevanti del progetto, dalla più recente. Formato [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/), versioni [SemVer](https://semver.org/lang/it/).
 
-Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e le versioni seguono [SemVer](https://semver.org/lang/it/). Ogni PR che cambia un comportamento aggiunge una riga in "Non rilasciato". Al rilascio di un tag `vX.Y.Z` (#11) quella sezione prende il numero di versione.
+Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": cosa cambia per chi usa o gestisce il servizio, più il numero della issue. I dettagli stanno nella PR. Al primo tag `vX.Y.Z` (#11) la sezione prende il numero di versione.
 
 ## [Non rilasciato]
 
 ### Aggiunto
-- Identità della pipeline (#7): `bootstrap.py --step wif` allinea pool e provider WIF e crea `terraform-plan` (sola lettura, ogni ref) e `terraform-apply` (solo da `main`); l'account di deploy passa a Terraform con permessi solo sul servizio, sul repository delle immagini e sull'account di runtime, più `run.viewer` (sola lettura) sul progetto, e solo da `main`.
-- Stato di Terraform su GCS (`<project>-tfstate`, cartella per ambiente, versioning): `backend "gcs"` con `envs/test.gcs.tfbackend`, bucket creato da `tools/bootstrap/bootstrap.py --step state`, idempotente. Stato di TEST migrato (#6).
-- Alert via email in Terraform (`monitoring.tf`): metriche `etl/run_count` ed `etl/run_duration` dai log e sette alert (run fallita, run saltate, run lenta, nessuna run riuscita, coda che cresce, errori 5xx, Scheduler), ciascuno con il link al runbook (#4).
-- Runbook completo nel README, con le email di apertura e di chiusura degli alert (#4).
-- Contesto di log per run: ogni riga emessa durante una run riporta `run_key`, `correlation_id`, `flow` e `task_type`; campo `logging.googleapis.com/trace` da `X-Cloud-Trace-Context` (#20).
-- API Error Reporting attivata via Terraform: gli errori dell'app compaiono raggruppati con lo stack trace (#20, PR #32).
-- Run serializzate su GCP (ADR 0001):
-  - `POST /runs` calcola `run_key = flusso@slot`, registra la run e crea il task;
-  - `POST /tasks/{tipo}` applica `MAX_WAIT`, prende il lucchetto ed esegue extract → transform → load;
-  - registro delle run su Firestore (`runs/{run_key}`) e coda Cloud Tasks `etl-main` con un task alla volta;
-  - `force` per rilanciare una run già chiusa.
 
-  (#2, PR #26)
-- Eventi del ciclo di vita nei log: `run.queued`, `run.started`, `run.completed`, `run.failed`, `run.skipped` e `run.duplicate`, con i campi `run_key` e `correlation_id` (#2, PR #26).
-- `README.md` completo: architettura, avvio in locale, configurazione, ambienti, rilascio, osservabilità, runbook, contribuire, decisioni (#23, PR #25).
-- ADR 0001–0004: run, ambienti, rilascio CI/CD, osservabilità (#1, #17, #18, #19).
-- Campo `severity` nei log JSON per Cloud Logging (#3).
-- Protezione di `main`: si entra solo con PR e con i controlli `test` e `docker-build` verdi (#12).
-- Licenze dei componenti di terzi in `.claude/THIRD_PARTY_NOTICES.md`.
+**Run**
+- Run in serie su Cloud Tasks e registrate su Firestore: lo stesso slot non parte due volte, `force` rilancia una run chiusa (#2).
+
+**Osservabilità**
+- Dashboard `EGM Mini ETL`: numeri delle ultime 24 ore, grafici e tabelle per run, problemi con la causa (#5).
+- Sette alert via email, ognuno con il link al runbook (#4).
+- Log con `run_key` e `correlation_id` su ogni riga della run, collegati alla richiesta; errori raggruppati in Error Reporting (#3, #20).
+- Campo `error_type` nei log degli errori (#5).
+
+**Infrastruttura e rilascio**
+- Stato di Terraform su GCS, con le versioni (#6).
+- La pipeline usa tre identità con i permessi minimi; deploy e `apply` solo da `main` (#7).
+- `main` protetto: si entra solo con una PR e la CI verde (#12).
+
+**Documentazione**
+- README breve, una pagina per argomento in `docs/` e `CONTRIBUTING.md` (#5, #23).
+- ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
 
 ### Modificato
-- I duplicati sono l'evento `run.duplicate` con `reason` (`already_registered`, `running`, `closed`, `unknown_run`) e non più `run.skipped`, che resta solo per `max_wait` (ADR 0004, modifica del 2026-12-10, #20).
-- Lo slot di una run è arrotondato al minuto e un lancio manuale dello Scheduler usa l'ora attuale invece dello slot successivo; nuovo evento `run.manual` (#28).
-- Terraform ignora le etichette della revisione di Cloud Run, che mette il deploy: l'`apply` non crea più revisioni inutili. `tfplan` in `.gitignore` (PR #32).
-- Tutte le risorse GCP spostate da `europe-west8` (Milano) a `europe-west1` (Belgio), perché Cloud Tasks non è disponibile a Milano (PR #27).
-- Lo Scheduler chiama `POST /runs` invece di `POST /jobs`. `/jobs` e i worker restano per `docker compose` (#2).
-- Timeout di Cloud Run portato a 20 minuti (#2).
-- Il repository è ora pubblico, `Bynca/bynca-etl`, importato senza la storia precedente (#12).
+- Lo Scheduler chiama `POST /runs` invece di `POST /jobs`, che resta per `docker compose`; Cloud Run ha 20 minuti di tempo massimo (#2).
+- Un lancio manuale dello Scheduler non occupa più lo slot successivo (evento `run.manual`); gli slot sono arrotondati al minuto (#28).
+- Una richiesta doppia è `run.duplicate`, non più `run.skipped` (#20).
+- Tutte le risorse GCP da Milano (`europe-west8`) al Belgio (`europe-west1`), dove c'è Cloud Tasks (#2).
+- Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
 
 ### Problemi noti
-- Una run fallita manda due email: "Run fallita" ed "Errori del servizio", perché `/tasks` risponde 500 per far ritentare Cloud Tasks (#4).
-- `terraform apply` si lancia ancora a mano dal Mac della persona (#21).
-- Lo store dei dati di business su GCP è SQLite in `/tmp`: si perde a ogni nuova istanza (#22).
+- I dati di business su GCP sono in SQLite su `/tmp`: si perdono a ogni nuova istanza (#22).
+- `terraform apply` e il deploy si lanciano a mano (#10, #21).
+- Una run fallita manda due email, "Run fallita" ed "Errori del servizio" (#4).

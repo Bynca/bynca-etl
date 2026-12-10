@@ -40,8 +40,8 @@ variable "alert_email" {
 
 variable "runbook_url" {
   type        = string
-  default     = "https://github.com/Bynca/bynca-etl/blob/main/README.md"
-  description = "README con il runbook: ogni alert punta alla sua sottosezione"
+  default     = "https://github.com/Bynca/bynca-etl/blob/main/docs/runbook.md"
+  description = "Pagina del runbook: ogni alert punta alla sua sezione"
 }
 
 variable "alert_thresholds" {

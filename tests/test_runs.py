@@ -208,6 +208,7 @@ def test_failed_event_is_error_with_stack_trace(env, json_logs):
     service.execute(queue.tasks[0])
     failed = json_logs.events("run.failed")[0]
     assert failed["severity"] == "ERROR" and "simulato" in failed["error"]
+    assert failed["error_type"] == "RuntimeError"
     assert failed["exception"].startswith("Traceback")
 
 

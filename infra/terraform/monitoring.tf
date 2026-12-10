@@ -64,6 +64,23 @@ resource "google_logging_metric" "run_duration" {
   }
 }
 
+resource "google_logging_metric" "scheduler_attempts" {
+  name        = "etl/scheduler_attempts"
+  description = "Tentativi dello Scheduler per codice HTTP della risposta"
+  filter      = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"${google_cloud_scheduler_job.ingest_job.name}\" AND jsonPayload.\"@type\"=\"type.googleapis.com/google.cloud.scheduler.logging.AttemptFinished\""
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    labels {
+      key = "codice"
+    }
+  }
+  label_extractors = {
+    codice = "EXTRACT(httpRequest.status)"
+  }
+}
+
 # --- Alert policy ---
 
 resource "google_monitoring_alert_policy" "run_failed" {
@@ -241,4 +258,36 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
     content   = "Lo Scheduler non riesce a chiamare POST /runs. Runbook: ${var.runbook_url}#scheduler"
     mime_type = "text/markdown"
   }
+}
+
+# --- Dashboard (ADR 0004, #5) ---
+# Il JSON è nel formato della console: si può modificare lì, esportare e incollare nel file.
+# Va scritto come lo restituisce l'API (niente xPos/yPos a 0, `style: {}` nei testi),
+# altrimenti ogni plan mostra una modifica: dopo ogni cambio, `terraform plan` deve dire "No changes".
+
+resource "google_monitoring_dashboard" "etl" {
+  depends_on = [google_logging_project_bucket_config.default]
+
+  dashboard_json = templatefile("${path.module}/dashboard.json.tftpl", {
+    service      = var.service_name
+    queue        = google_cloud_tasks_queue.etl_main.name
+    runbook_url  = var.runbook_url
+    run_count    = local.run_count_metric
+    run_duration = local.run_duration_metric
+    scheduler    = "logging.googleapis.com/user/${google_logging_metric.scheduler_attempts.name}"
+    # In PromQL la metrica dai log "etl/x" si chiama logging_googleapis_com:user_etl_x.
+    prom_runs     = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
+    prom_duration = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
+    log_view      = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
+  })
+}
+
+# Log Analytics sul bucket dei log, per le tabelle "una riga per run" della dashboard (#5).
+# Gratis; una volta attivato non si può più spegnere (scelta della persona su #5).
+resource "google_logging_project_bucket_config" "default" {
+  project          = var.project_id
+  location         = "global"
+  bucket_id        = "_Default"
+  retention_days   = 30
+  enable_analytics = true
 }
