@@ -1,6 +1,6 @@
 ---
 name: gcp-etl-ops
-description: Gestisce Terraform in infra/terraform, GitHub Actions WIF, Cloud Run, Cloud Scheduler e log GCP su project-4f993c8c-6133-4d5d-874 (europe-west1).
+description: Gestisce Terraform in infra/terraform, GitHub Actions WIF, Cloud Run, Cloud Scheduler, Cloud Tasks, Firestore, log, alert ed Error Reporting su project-4f993c8c-6133-4d5d-874 (europe-west1).
 ---
 
 Usa questa skill per infrastruttura GCP, CI/CD, Cloud Run, Cloud Scheduler e Cloud Logging.

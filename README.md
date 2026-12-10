@@ -30,8 +30,9 @@ Il servizio raccoglie periodicamente dati sulle società (EGM): elenco, comunica
 **Stato del progetto.**
 - Le run sono serializzate con Cloud Tasks e registrate su Firestore (ADR 0001, #2).
 - Lo store dei dati di business su GCP è ancora SQLite in `/tmp`, quindi **effimero**: si perde a ogni nuova istanza di Cloud Run. Dove salvarlo si decide in ADR 0005 (#22).
+- Log con il contesto della run, errori raccolti da Error Reporting e 7 alert via email, ognuno con il suo runbook (ADR 0004, #20, #4).
 - Le fonti sono simulate.
-- C'è un solo ambiente, TEST.
+- C'è un solo ambiente, TEST. Lo stato di Terraform è solo sul Mac della persona e l'`apply` si lancia a mano (#6, #21).
 
 ## Architettura
 
@@ -140,7 +141,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 |---|---|
 | Configurazione non segreta | Variabili d'ambiente del servizio, in Terraform |
 | Secret (token, password, chiavi di API) | Secret Manager, mai nel repository né nei log. Da realizzare in #13 |
-| Valori personali (email per gli alert) | Variabili del GitHub Environment, passate a Terraform come `TF_VAR_*` |
+| Valori personali (email per gli alert) | Oggi `TF_VAR_alert_email` nel `.env` locale; con #21 una variabile del GitHub Environment, passata a Terraform come `TF_VAR_*` |
 | Credenziali della CI verso GCP | Nessuna chiave: Workload Identity Federation (WIF) |
 
 `.env` è in `.gitignore`. Nel repository va solo `.env.example`.
@@ -162,12 +163,15 @@ Un progetto GCP per ambiente, stesso codice Terraform ([ADR 0002](docs/adr/0002-
 | 1 · Bootstrap | API di base, bucket dello stato, WIF, account Terraform | La persona, con `tools/bootstrap/bootstrap.py --env <env>` (#8) |
 | 2 · Ambiente | Tutto il resto | La pipeline, con `terraform apply` (#21) |
 
-**Oggi:** lo stato Terraform è solo sul Mac della persona e `terraform apply` si lancia a mano:
+**Oggi:** lo stato Terraform è solo sul Mac della persona e `terraform apply` si lancia a mano. Il `.env` deve contenere `TF_VAR_alert_email`: senza, `terraform plan` chiede l'indirizzo.
 
 ```bash
 set -a && source .env && set +a
-cd infra/terraform && terraform init && terraform plan
+cd infra/terraform && terraform init
+terraform plan -out=tfplan && terraform apply tfplan && rm tfplan
 ```
+
+Dopo l'`apply`, `terraform plan` deve rispondere "No changes". Le modifiche a `infra/terraform/` passano comunque da una PR.
 
 > Da completare:
 > - procedura "nuovo ambiente" passo per passo (#8);
@@ -244,6 +248,9 @@ Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Fir
 | Task in attesa e tentativi | Cloud Tasks → `europe-west1` → `etl-main` |
 | Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
 | Eventi delle run | Esplora log, query `resource.type="cloud_run_revision"` e `jsonPayload.event:*` |
+| Errori raggruppati con lo stack trace | Error Reporting |
+| Alert aperti e storico degli incidenti | Monitoring → Alerting |
+| Metriche delle run (`etl/run_count`, `etl/run_duration`) | Monitoring → Metrics Explorer, metriche `logging/user/etl/*` |
 
 Per esempio: `https://console.cloud.google.com/firestore/databases/-default-/data/panel/runs?project=<PROJECT_ID>`.
 
