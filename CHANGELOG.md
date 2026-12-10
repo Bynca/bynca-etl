@@ -22,11 +22,11 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 - Licenze dei componenti di terzi in `.claude/THIRD_PARTY_NOTICES.md`.
 
 ### Modificato
+- Lo slot di una run è arrotondato al minuto e un lancio manuale dello Scheduler usa l'ora attuale invece dello slot successivo; nuovo evento `run.manual` (#28).
 - Tutte le risorse GCP spostate da `europe-west8` (Milano) a `europe-west1` (Belgio), perché Cloud Tasks non è disponibile a Milano (PR #27).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`. `/jobs` e i worker restano per `docker compose` (#2).
 - Timeout di Cloud Run portato a 20 minuti (#2).
 - Il repository è ora pubblico, `Bynca/bynca-etl`, importato senza la storia precedente (#12).
 
 ### Problemi noti
-- Un lancio manuale dello Scheduler potrebbe occupare lo slot programmato successivo (#28, da confermare).
 - Lo store dei dati di business su GCP è SQLite in `/tmp`: si perde a ogni nuova istanza (#22).

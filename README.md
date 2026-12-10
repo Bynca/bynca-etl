@@ -46,7 +46,7 @@ flowchart LR
 
 | Passo | Cosa succede |
 |---|---|
-| `POST /runs` | Calcola `run_key = flusso@slot`. Lo slot viene dall'header `X-CloudScheduler-ScheduleTime` oppure da `slot` nel corpo. Registra la run come `queued` e crea un task, solo se la run non è già in coda, in corso o chiusa |
+| `POST /runs` | Calcola `run_key = flusso@slot`, con lo slot in UTC arrotondato al minuto. Lo slot viene dall'header `X-CloudScheduler-ScheduleTime` oppure da `slot` nel corpo. Se l'header è nel futuro (lancio manuale dello Scheduler, che manda l'orario della prossima esecuzione) lo slot è l'ora attuale e nel log c'è l'evento `run.manual` (#28). Registra la run come `queued` e crea un task, solo se la run non è già in coda, in corso o chiusa |
 | Cloud Tasks `etl-main` | Consegna **un task alla volta** (`max_concurrent_dispatches = 1`). Se la risposta è `500`, ritenta fino a 3 volte |
 | `POST /tasks/main` | Se la run aspetta da più di `MAX_WAIT` (15 minuti) diventa `skipped`. Altrimenti prende il lucchetto (25 minuti) ed esegue extract → transform → load. Chiude la run come `completed` oppure `failed` |
 | `force: true` | Rilancia una run `completed`, `skipped` o `failed` con la stessa `run_key`, sempre passando dalla coda. Nel registro resta `forced = true` |
@@ -96,6 +96,8 @@ curl -s -X POST localhost:8000/runs -H 'content-type: application/json' \
 ```
 
 Ripetendo la stessa richiesta ottieni `"enqueued": false`: è lo stesso slot, quindi la stessa run. Aggiungi `"force": true` per rilanciarla.
+
+**Lanci manuali su GCP:** usa `POST /runs` con `slot` o `force`. "Forza esecuzione" dello Scheduler (`gcloud scheduler jobs run`) va bene per una prova: la run prende l'ora attuale come slot e non occupa lo slot programmato successivo.
 
 ### Flusso completo con Redis e i tre worker
 
