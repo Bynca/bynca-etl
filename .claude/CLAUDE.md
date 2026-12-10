@@ -7,3 +7,4 @@
 - Prima di commit/push: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -v`.
 - Non committare mai `infra/terraform/.terraform/` o `*.tfstate*`.
 - Log: contesto di run automatico, trace da `X-Cloud-Trace-Context`, eventi `run.*` (ADR 0004). Query per run: `jsonPayload.run_key="<run_key>"`.
+- Alert email in `infra/terraform/monitoring.tf` (ADR 0004); indirizzo solo in `TF_VAR_alert_email` (`.env`), runbook nel `README.md`.
