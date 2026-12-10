@@ -8,7 +8,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 
 ### Aggiunto
 - Alert via email in Terraform (`monitoring.tf`): metriche `etl/run_count` ed `etl/run_duration` dai log e sette alert (run fallita, run saltate, run lenta, nessuna run riuscita, coda che cresce, errori 5xx, Scheduler), ciascuno con il link al runbook (#4).
-- Runbook completo nel README (#4).
+- Runbook completo nel README, con le email di apertura e di chiusura degli alert (#4).
 - Contesto di log per run: ogni riga emessa durante una run riporta `run_key`, `correlation_id`, `flow` e `task_type`; campo `logging.googleapis.com/trace` da `X-Cloud-Trace-Context` (#20).
 - Run serializzate su GCP (ADR 0001):
   - `POST /runs` calcola `run_key = flusso@slot`, registra la run e crea il task;
