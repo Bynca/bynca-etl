@@ -4,9 +4,9 @@
     "columns": 48,
     "tiles": [
       {
-        "width": 48, "height": 3,
+        "width": 48,
+        "height": 4,
         "widget": {
-          "title": "Come leggere questa pagina",
           "text": {
             "format": "MARKDOWN",
             "style": {},
@@ -15,7 +15,9 @@
         }
       },
       {
-        "yPos": 3, "width": 10, "height": 6,
+        "yPos": 4,
+        "width": 10,
+        "height": 6,
         "widget": {
           "title": "Run riuscite (24 h)",
           "scorecard": {
@@ -26,109 +28,111 @@
         }
       },
       {
-        "xPos": 10, "yPos": 3, "width": 10, "height": 6,
+        "xPos": 10,
+        "yPos": 4,
+        "width": 10,
+        "height": 6,
         "widget": {
           "title": "Run fallite (24 h)",
           "scorecard": {
             "timeSeriesQuery": {
               "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",esito=\"failed\"}[24h])) or vector(0))"
             },
-            "thresholds": [{ "value": 0.5, "color": "RED", "direction": "ABOVE" }]
+            "thresholds": [
+              {
+                "value": 0.5,
+                "color": "RED",
+                "direction": "ABOVE"
+              }
+            ]
           }
         }
       },
       {
-        "xPos": 20, "yPos": 3, "width": 10, "height": 6,
+        "xPos": 20,
+        "yPos": 4,
+        "width": 10,
+        "height": 6,
         "widget": {
           "title": "Run saltate (24 h)",
           "scorecard": {
             "timeSeriesQuery": {
               "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",esito=\"skipped\"}[24h])) or vector(0))"
             },
-            "thresholds": [{ "value": 0.5, "color": "YELLOW", "direction": "ABOVE" }]
+            "thresholds": [
+              {
+                "value": 0.5,
+                "color": "YELLOW",
+                "direction": "ABOVE"
+              }
+            ]
           }
         }
       },
       {
-        "xPos": 30, "yPos": 3, "width": 9, "height": 6,
+        "xPos": 30,
+        "yPos": 4,
+        "width": 9,
+        "height": 6,
         "widget": {
           "title": "Durata p95 (24 h, ms)",
           "scorecard": {
             "timeSeriesQuery": {
               "prometheusQuery": "round(histogram_quantile(0.95, sum by (le) (increase(${prom_duration}_bucket{monitored_resource=\"cloud_run_revision\"}[24h]))))"
             },
-            "thresholds": [{ "value": 900000, "color": "YELLOW", "direction": "ABOVE" }]
+            "thresholds": [
+              {
+                "value": 900000,
+                "color": "YELLOW",
+                "direction": "ABOVE"
+              }
+            ]
           }
         }
       },
       {
-        "xPos": 39, "yPos": 3, "width": 9, "height": 6,
+        "xPos": 39,
+        "yPos": 4,
+        "width": 9,
+        "height": 6,
         "widget": {
           "title": "Task in coda adesso",
           "scorecard": {
             "timeSeriesQuery": {
               "prometheusQuery": "max(cloudtasks_googleapis_com:queue_depth{queue_id=\"${queue}\"}) or vector(0)"
             },
-            "thresholds": [{ "value": 2.5, "color": "RED", "direction": "ABOVE" }]
-          }
-        }
-      },
-      {
-        "yPos": 9, "width": 24, "height": 14,
-        "widget": {
-          "title": "Run ogni 15 minuti, per esito",
-          "xyChart": {
-            "dataSets": [{
-              "plotType": "STACKED_BAR",
-              "targetAxis": "Y1",
-              "legendTemplate": "$${metric.labels.esito}",
-              "timeSeriesQuery": {
-                "timeSeriesFilter": {
-                  "filter": "metric.type=\"${run_count}\" AND resource.type=\"cloud_run_revision\"",
-                  "aggregation": {
-                    "alignmentPeriod": "900s",
-                    "perSeriesAligner": "ALIGN_SUM",
-                    "crossSeriesReducer": "REDUCE_SUM",
-                    "groupByFields": ["metric.label.esito"]
-                  }
-                }
+            "thresholds": [
+              {
+                "value": 2.5,
+                "color": "RED",
+                "direction": "ABOVE"
               }
-            }]
+            ]
           }
         }
       },
       {
-        "xPos": 24, "yPos": 9, "width": 24, "height": 14,
+        "yPos": 10,
+        "width": 24,
+        "height": 14,
         "widget": {
-          "title": "Durata delle run (ms)",
+          "title": "Run nel tempo, per esito",
           "xyChart": {
             "dataSets": [
               {
-                "plotType": "LINE",
+                "plotType": "STACKED_BAR",
                 "targetAxis": "Y1",
-                "legendTemplate": "p50",
+                "legendTemplate": "$${metric.labels.esito}",
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "metric.type=\"${run_duration}\" AND resource.type=\"cloud_run_revision\"",
+                    "filter": "metric.type=\"${run_count}\" AND resource.type=\"cloud_run_revision\"",
                     "aggregation": {
                       "alignmentPeriod": "900s",
-                      "perSeriesAligner": "ALIGN_DELTA",
-                      "crossSeriesReducer": "REDUCE_PERCENTILE_50"
-                    }
-                  }
-                }
-              },
-              {
-                "plotType": "LINE",
-                "targetAxis": "Y1",
-                "legendTemplate": "p95",
-                "timeSeriesQuery": {
-                  "timeSeriesFilter": {
-                    "filter": "metric.type=\"${run_duration}\" AND resource.type=\"cloud_run_revision\"",
-                    "aggregation": {
-                      "alignmentPeriod": "900s",
-                      "perSeriesAligner": "ALIGN_DELTA",
-                      "crossSeriesReducer": "REDUCE_PERCENTILE_95"
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.esito"
+                      ]
                     }
                   }
                 }
@@ -138,76 +142,170 @@
         }
       },
       {
-        "yPos": 23, "width": 32, "height": 14,
+        "xPos": 24,
+        "yPos": 10,
+        "width": 24,
+        "height": 14,
         "widget": {
-          "title": "Problemi per causa (24 h)",
+          "title": "Ultime run",
           "timeSeriesTable": {
-            "dataSets": [{
-              "timeSeriesQuery": {
-                "prometheusQuery": "round(sum by (livello, messaggio, errore, motivo) (increase(${prom_problems}{monitored_resource=\"cloud_run_revision\"}[24h]))) > 0"
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "opsAnalyticsQuery": {
+                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.run_key) AS run_key, REPLACE(JSON_VALUE(json_payload.event), 'run.', '') AS esito, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms, JSON_VALUE(json_payload.error_type) AS errore FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) IN ('run.completed', 'run.failed', 'run.skipped') ORDER BY timestamp DESC LIMIT 100"
+                  }
+                }
               }
-            }],
+            ],
             "metricVisualization": "NUMBER"
           }
         }
       },
       {
-        "xPos": 32, "yPos": 23, "width": 16, "height": 14,
+        "yPos": 24,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Durata delle run (ms)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "legendTemplate": "media",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum(increase(${prom_duration}_sum{monitored_resource=\"cloud_run_revision\"}[15m])) / sum(increase(${prom_duration}_count{monitored_resource=\"cloud_run_revision\"}[15m]))"
+                }
+              },
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "legendTemplate": "p95",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "histogram_quantile(0.95, sum by (le) (increase(${prom_duration}_bucket{monitored_resource=\"cloud_run_revision\"}[15m])))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 24,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Run più lente",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "opsAnalyticsQuery": {
+                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.run_key) AS run_key, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) = 'run.completed' ORDER BY durata_ms DESC LIMIT 20"
+                  }
+                }
+              }
+            ],
+            "metricVisualization": "NUMBER"
+          }
+        }
+      },
+      {
+        "yPos": 38,
+        "width": 32,
+        "height": 12,
+        "widget": {
+          "title": "Problemi e causa (vuota = nessun problema)",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "opsAnalyticsQuery": {
+                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, severity AS livello, COALESCE(JSON_VALUE(json_payload.error_type), JSON_VALUE(json_payload.reason), CONCAT('HTTP ', CAST(http_request.status AS STRING))) AS causa, COALESCE(JSON_VALUE(json_payload.message), http_request.request_url, text_payload) AS messaggio, JSON_VALUE(json_payload.run_key) AS run_key FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND severity IN ('WARNING', 'ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY') ORDER BY timestamp DESC LIMIT 100"
+                  }
+                }
+              }
+            ],
+            "metricVisualization": "NUMBER"
+          }
+        }
+      },
+      {
+        "xPos": 32,
+        "yPos": 38,
+        "width": 16,
+        "height": 12,
         "widget": {
           "title": "Alert aperti",
           "incidentList": {}
         }
       },
       {
-        "yPos": 37, "width": 24, "height": 14,
+        "yPos": 50,
+        "width": 24,
+        "height": 14,
         "widget": {
           "title": "Scheduler: tentativi per codice HTTP (202 = accettato)",
           "xyChart": {
-            "dataSets": [{
-              "plotType": "STACKED_BAR",
-              "targetAxis": "Y1",
-              "legendTemplate": "HTTP $${metric.labels.codice}",
-              "timeSeriesQuery": {
-                "timeSeriesFilter": {
-                  "filter": "metric.type=\"${scheduler}\" AND resource.type=\"cloud_scheduler_job\"",
-                  "aggregation": {
-                    "alignmentPeriod": "900s",
-                    "perSeriesAligner": "ALIGN_SUM",
-                    "crossSeriesReducer": "REDUCE_SUM",
-                    "groupByFields": ["metric.label.codice"]
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "targetAxis": "Y1",
+                "legendTemplate": "HTTP $${metric.labels.codice}",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"${scheduler}\" AND resource.type=\"cloud_scheduler_job\"",
+                    "aggregation": {
+                      "alignmentPeriod": "900s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.codice"
+                      ]
+                    }
                   }
                 }
               }
-            }]
+            ]
           }
         }
       },
       {
-        "xPos": 24, "yPos": 37, "width": 24, "height": 14,
+        "xPos": 24,
+        "yPos": 50,
+        "width": 24,
+        "height": 14,
         "widget": {
           "title": "Richieste al servizio: 2xx ok · 4xx rifiutate · 5xx errori",
           "xyChart": {
-            "dataSets": [{
-              "plotType": "STACKED_BAR",
-              "targetAxis": "Y1",
-              "legendTemplate": "$${metric.labels.response_code_class}",
-              "timeSeriesQuery": {
-                "timeSeriesFilter": {
-                  "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"${service}\"",
-                  "aggregation": {
-                    "alignmentPeriod": "900s",
-                    "perSeriesAligner": "ALIGN_SUM",
-                    "crossSeriesReducer": "REDUCE_SUM",
-                    "groupByFields": ["metric.label.response_code_class"]
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "targetAxis": "Y1",
+                "legendTemplate": "$${metric.labels.response_code_class}",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"${service}\"",
+                    "aggregation": {
+                      "alignmentPeriod": "900s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.response_code_class"
+                      ]
+                    }
                   }
                 }
               }
-            }]
+            ]
           }
         }
       },
       {
-        "yPos": 51, "width": 48, "height": 14,
+        "yPos": 64,
+        "width": 48,
+        "height": 14,
         "widget": {
           "title": "Dettaglio: log del servizio WARNING e superiori",
           "logsPanel": {

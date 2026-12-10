@@ -165,7 +165,7 @@ class RunService:
             self.ledger.fail(run_key, correlation_id, self.clock(), str(exc))
             logger.exception(
                 "Run fallita",
-                # error_type è stabile e raggruppa le cause in dashboard (etl/problems)
+                # error_type è la colonna "causa" nella dashboard
                 extra={"event": "run.failed", "error": str(exc), "error_type": type(exc).__name__},
             )
             return ExecResult(run_key, "failed", correlation_id, str(exc))

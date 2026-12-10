@@ -64,31 +64,6 @@ resource "google_logging_metric" "run_duration" {
   }
 }
 
-# Problemi per causa, per la tabella della dashboard. I messaggi sono fissi nel codice e
-# error_type è il nome dell'eccezione: poche combinazioni, raggruppabili.
-resource "google_logging_metric" "problems" {
-  name        = "etl/problems"
-  description = "Righe WARNING e superiori del servizio, per messaggio e causa"
-  filter      = "${local.run_logs} AND severity>=WARNING"
-
-  metric_descriptor {
-    metric_kind = "DELTA"
-    value_type  = "INT64"
-    dynamic "labels" {
-      for_each = ["livello", "messaggio", "errore", "motivo"]
-      content {
-        key = labels.value
-      }
-    }
-  }
-  label_extractors = {
-    livello   = "EXTRACT(severity)"
-    messaggio = "EXTRACT(jsonPayload.message)"
-    errore    = "EXTRACT(jsonPayload.error_type)"
-    motivo    = "EXTRACT(jsonPayload.reason)"
-  }
-}
-
 resource "google_logging_metric" "scheduler_attempts" {
   name        = "etl/scheduler_attempts"
   description = "Tentativi dello Scheduler per codice HTTP della risposta"
@@ -291,6 +266,8 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
 # altrimenti ogni plan mostra una modifica: dopo ogni cambio, `terraform plan` deve dire "No changes".
 
 resource "google_monitoring_dashboard" "etl" {
+  depends_on = [google_logging_project_bucket_config.default]
+
   dashboard_json = templatefile("${path.module}/dashboard.json.tftpl", {
     service      = var.service_name
     queue        = google_cloud_tasks_queue.etl_main.name
@@ -301,6 +278,16 @@ resource "google_monitoring_dashboard" "etl" {
     # In PromQL la metrica dai log "etl/x" si chiama logging_googleapis_com:user_etl_x.
     prom_runs     = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
     prom_duration = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
-    prom_problems = "logging_googleapis_com:user_${replace(google_logging_metric.problems.name, "/", "_")}"
+    log_view      = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
   })
+}
+
+# Log Analytics sul bucket dei log, per le tabelle "una riga per run" della dashboard (#5).
+# Gratis; una volta attivato non si può più spegnere (scelta della persona su #5).
+resource "google_logging_project_bucket_config" "default" {
+  project          = var.project_id
+  location         = "global"
+  bucket_id        = "_Default"
+  retention_days   = 30
+  enable_analytics = true
 }
