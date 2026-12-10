@@ -1,0 +1,147 @@
+{
+  "displayName": "EGM Mini ETL",
+  "mosaicLayout": {
+    "columns": 48,
+    "tiles": [
+      {
+        "width": 48, "height": 4,
+        "widget": {
+          "title": "Come leggere questa pagina",
+          "text": {
+            "format": "MARKDOWN",
+            "style": {},
+            "content": "Run, coda, servizio e Scheduler di `${service}`. Per seguire una run: Esplora log con `jsonPayload.run_key=\"<run_key>\"`. Cosa fare quando arriva un alert: [runbook](${runbook_url}#runbook)."
+          }
+        }
+      },
+      {
+        "yPos": 4, "width": 24, "height": 16,
+        "widget": {
+          "title": "Run per ora, per esito",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "STACKED_BAR",
+              "targetAxis": "Y1",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"${run_count}\" AND resource.type=\"cloud_run_revision\"",
+                  "aggregation": {
+                    "alignmentPeriod": "3600s",
+                    "perSeriesAligner": "ALIGN_SUM",
+                    "crossSeriesReducer": "REDUCE_SUM",
+                    "groupByFields": ["metric.label.esito"]
+                  }
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 24, "yPos": 4, "width": 24, "height": 16,
+        "widget": {
+          "title": "Durata delle run (ms): p50 e p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"${run_duration}\" AND resource.type=\"cloud_run_revision\"",
+                    "aggregation": { "alignmentPeriod": "900s", "perSeriesAligner": "ALIGN_PERCENTILE_50" }
+                  }
+                }
+              },
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"${run_duration}\" AND resource.type=\"cloud_run_revision\"",
+                    "aggregation": { "alignmentPeriod": "900s", "perSeriesAligner": "ALIGN_PERCENTILE_95" }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "yPos": 20, "width": 24, "height": 16,
+        "widget": {
+          "title": "Task in coda su ${queue}",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudtasks.googleapis.com/queue/depth\" AND resource.type=\"cloud_tasks_queue\" AND resource.label.queue_id=\"${queue}\"",
+                  "aggregation": { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 24, "yPos": 20, "width": 24, "height": 16,
+        "widget": {
+          "title": "Risposte del servizio per classe (barre) e istanze (linea, asse destro)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"${service}\"",
+                    "aggregation": {
+                      "alignmentPeriod": "900s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": ["metric.label.response_code_class"]
+                    }
+                  }
+                }
+              },
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y2",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"run.googleapis.com/container/instance_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"${service}\"",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_MAX",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "yPos": 36, "width": 24, "height": 16,
+        "widget": {
+          "title": "Tentativi dello Scheduler",
+          "logsPanel": {
+            "filter": "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"${scheduler_job}\" AND jsonPayload.\"@type\"=\"type.googleapis.com/google.cloud.scheduler.logging.AttemptFinished\""
+          }
+        }
+      },
+      {
+        "xPos": 24, "yPos": 36, "width": 24, "height": 16,
+        "widget": {
+          "title": "Log del servizio con severity >= WARNING",
+          "logsPanel": {
+            "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${service}\" AND severity>=WARNING"
+          }
+        }
+      }
+    ]
+  }
+}

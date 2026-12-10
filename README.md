@@ -258,7 +258,9 @@ jsonPayload.event="run.duplicate"
 
 Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
 
-**Dove guardare oggi.** La dashboard unica arriva con #5. Fino ad allora (sostituisci `<PROJECT_ID>`):
+**Dashboard `EGM Mini ETL`** (Cloud Monitoring → Dashboard, #5). È il primo posto dove guardare: run per esito, durata p50 e p95, task in coda, risposte e istanze del servizio, tentativi dello Scheduler, log `WARNING` e superiori. Il link per l'ambiente lo stampa Terraform: `terraform -chdir=infra/terraform output dashboard_url`. La dashboard è in `infra/terraform/dashboard.json.tftpl`, nel formato JSON della console.
+
+**Altri posti dove guardare** (sostituisci `<PROJECT_ID>`):
 
 | Cosa | Dove nella console |
 |---|---|
@@ -275,7 +277,6 @@ Per esempio: `https://console.cloud.google.com/firestore/databases/-default-/dat
 
 **Chiedere a Claude:** l'MCP `gcp-observability` (in `.mcp.json`) e le skill `cloud-logging-query-generation` e `cloud-monitoring-alert-configuration` permettono di chiedere in linguaggio naturale, per esempio "mostrami gli errori dell'ultima ora".
 
-> Da completare: link alla dashboard `EGM Mini ETL` (#5).
 
 ## Runbook
 

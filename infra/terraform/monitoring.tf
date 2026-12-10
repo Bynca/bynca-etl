@@ -242,3 +242,19 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
     mime_type = "text/markdown"
   }
 }
+
+# --- Dashboard (ADR 0004, #5) ---
+# Il JSON è nel formato della console: si può modificare lì, esportare e incollare nel file.
+# Va scritto come lo restituisce l'API (niente xPos/yPos a 0, `style: {}` nei testi),
+# altrimenti ogni plan mostra una modifica: dopo ogni cambio, `terraform plan` deve dire "No changes".
+
+resource "google_monitoring_dashboard" "etl" {
+  dashboard_json = templatefile("${path.module}/dashboard.json.tftpl", {
+    service       = var.service_name
+    queue         = google_cloud_tasks_queue.etl_main.name
+    scheduler_job = google_cloud_scheduler_job.ingest_job.name
+    run_count     = local.run_count_metric
+    run_duration  = local.run_duration_metric
+    runbook_url   = var.runbook_url
+  })
+}

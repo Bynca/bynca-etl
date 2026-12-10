@@ -12,3 +12,4 @@ Usa questa skill per infrastruttura GCP, CI/CD, Cloud Run, Cloud Scheduler e Clo
 - Il servizio Cloud Run è privato (invocabile solo dallo Scheduler via OIDC).
 - Runtime e log: `curl -sS -H "Authorization: Bearer $(gcloud auth print-identity-token)" "<CLOUD_RUN_URL>/health"` (serve `roles/run.invoker` sul tuo utente), `gcloud scheduler jobs describe egm-mini-etl-schedule --project="$PROJECT_ID" --location="europe-west1"`, `gcloud logging read`.
 - Alert: `infra/terraform/monitoring.tf` (canale email, metriche `etl/run_count` ed `etl/run_duration`, 7 alert policy). L'email arriva da `TF_VAR_alert_email` nel `.env`: mai nei file versionati. Cosa fare per ogni alert: sezione Runbook del `README.md`.
+- Dashboard `EGM Mini ETL`: `infra/terraform/dashboard.json.tftpl` (JSON della console); link con `terraform -chdir=infra/terraform output dashboard_url`. Dopo una modifica il `plan` deve dire "No changes" (JSON scritto come lo restituisce l'API).

@@ -7,5 +7,5 @@
 - Prima di commit/push: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -v`.
 - Non committare mai `infra/terraform/.terraform/` o `*.tfstate*`.
 - Log: contesto di run automatico, trace da `X-Cloud-Trace-Context`, eventi `run.*` (ADR 0004). Query per run: `jsonPayload.run_key="<run_key>"`.
-- Alert email in `infra/terraform/monitoring.tf` (ADR 0004); indirizzo solo in `TF_VAR_alert_email` (`.env`), runbook nel `README.md`. Error Reporting attivo.
+- Alert email in `infra/terraform/monitoring.tf` (ADR 0004); indirizzo solo in `TF_VAR_alert_email` (`.env`), runbook nel `README.md`. Error Reporting attivo. Dashboard `EGM Mini ETL` (`dashboard.json.tftpl`, link: `terraform output dashboard_url`).
 - Terraform: stato su GCS (`gs://<project>-tfstate/test`, `terraform init -backend-config=envs/test.gcs.tfbackend`), `apply` lanciato dalla persona; il deploy dell'immagine è il workflow Deploy, avviato a mano.
