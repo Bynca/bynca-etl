@@ -65,3 +65,15 @@ variable "alert_thresholds" {
   }
   description = "Soglie degli alert (ADR 0004): regolabili per ambiente"
 }
+
+variable "wif_pool_id" {
+  type        = string
+  default     = "github-actions-pool"
+  description = "Pool WIF creato dal bootstrap"
+}
+
+variable "deploy_ref" {
+  type        = string
+  default     = "refs/heads/main"
+  description = "Unico ref Git che può usare l'account di deploy (test: main; prod: i tag)"
+}
