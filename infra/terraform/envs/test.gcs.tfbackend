@@ -1,0 +1,3 @@
+# Stato Terraform di TEST. Il bucket lo crea tools/bootstrap/bootstrap.py --step state.
+bucket = "project-4f993c8c-6133-4d5d-874-tfstate"
+prefix = "test"

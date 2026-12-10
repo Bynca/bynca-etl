@@ -6,7 +6,7 @@ description: Gestisce Terraform in infra/terraform, GitHub Actions WIF, Cloud Ru
 Usa questa skill per infrastruttura GCP, CI/CD, Cloud Run, Cloud Scheduler e Cloud Logging.
 
 - Carica `.env` (`set -a && source .env && set +a`).
-- Terraform: `terraform -chdir=infra/terraform fmt`, `validate`, `plan` / `apply`.
+- Terraform: `terraform -chdir=infra/terraform init -backend-config=envs/test.gcs.tfbackend` (stato su GCS), poi `fmt`, `validate`, `plan` / `apply`. Il bucket dello stato lo crea `tools/bootstrap/bootstrap.py --step state`.
 - CI/CD: `gh run list --repo "Bynca/bynca-etl" --limit 5`.
 - Deploy: `.github/workflows/deploy.yml` (dopo CI verde su `main`, auth WIF). Variabili repo (già impostate): `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`. WIF gestito fuori da Terraform.
 - Il servizio Cloud Run è privato (invocabile solo dallo Scheduler via OIDC).

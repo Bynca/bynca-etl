@@ -7,6 +7,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 ## [Non rilasciato]
 
 ### Aggiunto
+- Stato di Terraform su GCS (`<project>-tfstate`, cartella per ambiente, versioning): `backend "gcs"` con `envs/test.gcs.tfbackend`, bucket creato da `tools/bootstrap/bootstrap.py --step state`, idempotente. Stato di TEST migrato (#6).
 - Alert via email in Terraform (`monitoring.tf`): metriche `etl/run_count` ed `etl/run_duration` dai log e sette alert (run fallita, run saltate, run lenta, nessuna run riuscita, coda che cresce, errori 5xx, Scheduler), ciascuno con il link al runbook (#4).
 - Runbook completo nel README, con le email di apertura e di chiusura degli alert (#4).
 - Contesto di log per run: ogni riga emessa durante una run riporta `run_key`, `correlation_id`, `flow` e `task_type`; campo `logging.googleapis.com/trace` da `X-Cloud-Trace-Context` (#20).
@@ -36,5 +37,5 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 
 ### Problemi noti
 - Una run fallita manda due email: "Run fallita" ed "Errori del servizio", perché `/tasks` risponde 500 per far ritentare Cloud Tasks (#4).
-- Lo stato di Terraform è solo sul Mac della persona e l'`apply` si lancia a mano (#6, #21).
+- `terraform apply` si lancia ancora a mano dal Mac della persona (#21).
 - Lo store dei dati di business su GCP è SQLite in `/tmp`: si perde a ogni nuova istanza (#22).

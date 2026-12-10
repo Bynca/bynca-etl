@@ -6,7 +6,8 @@ Pipeline ETL asincrona in Python 3.12 con FastAPI su Cloud Run (`europe-west1`),
 ## Comandi di sviluppo
 - Lint e formattazione: `uv run ruff check . && uv run ruff format --check .`
 - Test: `uv run pytest -v`
-- Bootstrapper dry-run: `uv run python tools/bootstrap/bootstrap.py --dry-run`
+- Bootstrap dry-run: `uv run python tools/bootstrap/bootstrap.py --dry-run` (oggi crea il bucket dello stato Terraform)
+- Terraform init: `terraform -chdir=infra/terraform init -backend-config=envs/test.gcs.tfbackend` (stato su GCS)
 
 ## Flusso ETL
 1. `extract`: gestisce retry su errori transitori (`TransientExtractError`).
