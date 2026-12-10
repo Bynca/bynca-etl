@@ -20,6 +20,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 - ADR 0001–0004: run, ambienti, rilascio CI/CD, osservabilità (#1, #17, #18, #19).
 - Campo `severity` nei log JSON per Cloud Logging (#3).
 - Protezione di `main`: si entra solo con PR e con i controlli `test` e `docker-build` verdi (#12).
+- API Error Reporting attivata via Terraform (#20).
 - Licenze dei componenti di terzi in `.claude/THIRD_PARTY_NOTICES.md`.
 
 ### Modificato
