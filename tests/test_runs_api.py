@@ -128,3 +128,17 @@ def test_scheduler_retry_on_same_slot_is_duplicate():
     clock.now = NOW.replace(minute=17)
     assert not client.post("/runs", json={"flow": "main"}, headers=header).json()["enqueued"]
     assert len(queue.tasks) == 1
+
+
+def test_trace_header_ends_up_on_every_request_line(json_logs, monkeypatch):
+    # #20 AC3
+    import etl.api
+
+    monkeypatch.setattr(etl.api.settings, "gcp_project_id", "prj")
+    wire(inline=True)
+    header = {**SCHEDULE_HEADER, "X-Cloud-Trace-Context": "105445aa7843bc8bf206b12000100000/1;o=1"}
+    TestClient(app).post("/runs", json={"flow": "main"}, headers=header)
+    run_lines = [line for line in json_logs.lines if line.get("event", "").startswith("run.")]
+    assert {line["event"] for line in run_lines} >= {"run.queued", "run.started", "run.completed"}
+    expected = "projects/prj/traces/105445aa7843bc8bf206b12000100000"
+    assert all(line["logging.googleapis.com/trace"] == expected for line in run_lines)

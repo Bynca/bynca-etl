@@ -39,7 +39,6 @@ class TaskFacade:
             tickers=req.tickers,
             simulate_transient_error=req.simulate_transient_error,
         )
-        log = {"run_key": run_key, "correlation_id": correlation_id}
         while True:
             try:
                 items = extract_items(cmd)
@@ -49,7 +48,7 @@ class TaskFacade:
                     raise
                 logger.warning(
                     "Errore transitorio in extract, nuovo tentativo",
-                    extra={**log, "stage": "extract", "attempt": cmd.attempt, "error": str(exc)},
+                    extra={"stage": "extract", "attempt": cmd.attempt, "error": str(exc)},
                 )
                 cmd = cmd.model_copy(update={"attempt": cmd.attempt + 1})
 
@@ -57,5 +56,5 @@ class TaskFacade:
         saved = load_records_idempotent(self.store, run_key, records)
         logger.info(
             "Extract, transform e load completati",
-            extra={**log, "stage": "load", "records_count": saved},
+            extra={"stage": "load", "records_count": saved},
         )

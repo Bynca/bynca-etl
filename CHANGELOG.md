@@ -7,6 +7,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 ## [Non rilasciato]
 
 ### Aggiunto
+- Contesto di log per run: ogni riga emessa durante una run riporta `run_key`, `correlation_id`, `flow` e `task_type`; campo `logging.googleapis.com/trace` da `X-Cloud-Trace-Context` (#20).
 - Run serializzate su GCP (ADR 0001):
   - `POST /runs` calcola `run_key = flusso@slot`, registra la run e crea il task;
   - `POST /tasks/{tipo}` applica `MAX_WAIT`, prende il lucchetto ed esegue extract → transform → load;
@@ -22,6 +23,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 - Licenze dei componenti di terzi in `.claude/THIRD_PARTY_NOTICES.md`.
 
 ### Modificato
+- I duplicati sono l'evento `run.duplicate` con `reason` (`already_registered`, `running`, `closed`, `unknown_run`) e non più `run.skipped`, che resta solo per `max_wait` (ADR 0004, modifica del 2026-12-10, #20).
 - Lo slot di una run è arrotondato al minuto e un lancio manuale dello Scheduler usa l'ora attuale invece dello slot successivo; nuovo evento `run.manual` (#28).
 - Tutte le risorse GCP spostate da `europe-west8` (Milano) a `europe-west1` (Belgio), perché Cloud Tasks non è disponibile a Milano (PR #27).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`. `/jobs` e i worker restano per `docker compose` (#2).

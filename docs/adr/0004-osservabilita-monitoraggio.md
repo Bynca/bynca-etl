@@ -2,6 +2,7 @@
 
 - **Stato:** accettato il 2026-12-07, approvazione su [#19](https://github.com/Bynca/bynca-etl/issues/19)
 - **Data:** 2026-12-07
+- **Modifica del 2026-12-10:** i duplicati non sono più `run.skipped` ma un evento a parte, `run.duplicate`. Un duplicato è una richiesta scartata, non un esito: lo stato della run non cambia. Come `run.skipped` avrebbe fatto scattare l'alert "Run saltate" a ogni ritentativo e contato nella metrica run che in Firestore sono `completed`. Approvato dalla persona su #20. Aggiunti anche `run.manual` (#28) e il campo dello stack trace, verificato sulla documentazione.
 - **Issue:** #19 (decisione); #3, #20, #4, #5, #23 (implementazione)
 
 ## Contesto
@@ -40,9 +41,14 @@
 | `run.started` | INFO | `attempt` |
 | `run.completed` | INFO | `duration_ms` |
 | `run.failed` | ERROR | `error`, stack trace |
-| `run.skipped` | WARNING | `reason`: `max_wait` oppure `duplicate` |
+| `run.skipped` | WARNING | `reason`: `max_wait`. Solo quando la run diventa `skipped` nel registro |
+| `run.duplicate` | INFO | `reason`: `already_registered` (lancio di uno slot già registrato), `running` (lucchetto valido), `closed` (run già chiusa). Lo stato non cambia |
+| `run.duplicate` | WARNING | `reason`: `unknown_run` (task per una run che non è nel registro: non dovrebbe succedere) |
+| `run.manual` | INFO | `reason`: l'orario futuro ricevuto dallo Scheduler. Lo slot diventa l'ora attuale (#28) |
 
-**Errori.** Le eccezioni si registrano a livello `ERROR` con lo stack trace nel formato riconosciuto da Error Reporting, così compaiono raggruppate senza configurazioni aggiuntive. Oggi lo stack trace sta nel campo `exception`, che probabilmente non viene riconosciuto: il campo corretto si verifica sulla documentazione in #20.
+Regola: **un evento di esito (`completed`, `failed`, `skipped`) corrisponde sempre allo stato in Firestore.** `run.duplicate` e `run.manual` non sono esiti: restano fuori da metriche e alert.
+
+**Errori.** Le eccezioni si registrano a livello `ERROR` con lo stack trace nel formato riconosciuto da Error Reporting, così compaiono raggruppate senza configurazioni aggiuntive. Lo stack trace sta nel campo `exception`: Error Reporting lo riconosce in un `jsonPayload` insieme a `stack_trace` e `message` (verificato in #20 sulla documentazione, aggiornata il 2026-12-09).
 
 **Mai nei log:** secret, token, header `Authorization`.
 
@@ -127,7 +133,6 @@ Riferimenti alla documentazione ufficiale: non sono stati riletti nella stesura 
 - Cloud Tasks, metriche: https://cloud.google.com/monitoring/api/metrics_gcp_c (sezione `cloudtasks`)
 - Cloud Logging e Monitoring, prezzi: https://cloud.google.com/stackdriver/pricing
 
-Non verificati, da controllare in #20 e #4:
-- il campo esatto per lo stack trace;
+Non verificati, da controllare in #4:
 - il nome della metrica nativa della profondità della coda;
 - le quote gratuite delle metriche ricavate dai log.

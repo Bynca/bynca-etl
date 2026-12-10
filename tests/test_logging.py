@@ -59,3 +59,34 @@ def test_campi_extra_invariati() -> None:
         assert payload[key] == value
     assert payload["logger"] == "etl.test"
     assert payload["message"] == "msg"
+
+
+def test_contesto_di_run_su_ogni_riga_solo_dentro_il_contesto() -> None:
+    # #20 AC1
+    from etl.logging import log_context
+
+    with log_context(run_key="main@x", correlation_id="c1", flow="main"):
+        inside = _format(_record(logging.INFO, stage="load"))
+    outside = _format(_record(logging.INFO))
+    assert inside["run_key"] == "main@x" and inside["correlation_id"] == "c1"
+    assert inside["stage"] == "load"
+    assert "run_key" not in outside and "correlation_id" not in outside
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        (
+            "105445aa7843bc8bf206b12000100000/1;o=1",
+            "projects/prj/traces/105445aa7843bc8bf206b12000100000",
+        ),
+        ("abc123", "projects/prj/traces/abc123"),
+        ("non-esadecimale/1", None),
+        (None, None),
+    ],
+)
+def test_trace_field(header, expected) -> None:
+    from etl.logging import trace_field
+
+    assert trace_field(header, "prj") == expected
+    assert trace_field(header, "") is None
