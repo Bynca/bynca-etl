@@ -18,6 +18,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Campo `error_type` nei log degli errori (#5).
 
 **Infrastruttura e rilascio**
+- Deploy automatico su TEST dopo ogni merge, con una prova finale: il servizio risponde e una run vera finisce bene (#10).
 - Stato di Terraform su GCS, con le versioni (#6).
 - La pipeline usa tre identità con i permessi minimi; deploy e `apply` solo da `main` (#7).
 - `main` protetto: si entra solo con una PR e la CI verde (#12).
@@ -35,5 +36,5 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 
 ### Problemi noti
 - I dati di business su GCP sono in SQLite su `/tmp`: si perdono a ogni nuova istanza (#22).
-- `terraform apply` e il deploy si lanciano a mano (#10, #21).
+- `terraform apply` si lancia a mano (#21).
 - Una run fallita manda due email, "Run fallita" ed "Errori del servizio" (#4).

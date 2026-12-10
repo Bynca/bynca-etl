@@ -219,6 +219,14 @@ resource "google_service_account_iam_binding" "deploy_wif" {
   ]
 }
 
+# Per la prova finale del rilascio (tools/smoke_test.py): può chiamare solo questo servizio (#10).
+resource "google_cloud_run_v2_service_iam_member" "deploy_invoker" {
+  name     = google_cloud_run_v2_service.api.name
+  location = google_cloud_run_v2_service.api.location
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.deploy.email}"
+}
+
 resource "google_cloud_run_v2_service_iam_member" "deploy_developer" {
   name     = google_cloud_run_v2_service.api.name
   location = google_cloud_run_v2_service.api.location

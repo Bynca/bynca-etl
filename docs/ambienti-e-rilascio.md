@@ -52,7 +52,7 @@ GitHub Actions entra in GCP con WIF, senza chiavi. Il provider accetta solo ques
 |---|---|---|---|
 | `terraform-plan` | bootstrap | sola lettura (`viewer`, `iam.securityReviewer`); legge lo stato senza lucchetto (`plan -lock=false`) | qualsiasi (piani sulle PR, #21) |
 | `terraform-apply` | bootstrap | i servizi gestiti da Terraform, più `projectIamAdmin` per i ruoli di runtime; scrive lo stato | `refs/heads/main` |
-| `egm-mini-etl-deploy` | Terraform | `run.developer` sul solo servizio, `artifactregistry.writer` sul solo repository, `serviceAccountUser` sul solo account di runtime; sul progetto solo `run.viewer` (sola lettura), perché `gcloud run deploy` legge lo stato dell'operazione | `refs/heads/main` |
+| `egm-mini-etl-deploy` | Terraform | `run.developer` e `run.invoker` (per la prova finale) sul solo servizio, `artifactregistry.writer` sul solo repository, `serviceAccountUser` sul solo account di runtime; sul progetto solo `run.viewer` (sola lettura), perché `gcloud run deploy` legge lo stato dell'operazione | `refs/heads/main` |
 
 Pool, provider e i due account di Terraform stanno nel bootstrap e non in Terraform: sono le credenziali con cui la pipeline lancia Terraform, e un errore di Terraform non deve poterle togliere. I ruoli sono le costanti `PLAN` e `APPLY` in `tools/bootstrap/bootstrap.py`: se Terraform gestisce un servizio nuovo, si aggiunge lì il suo ruolo e si rilancia `--step wif`.
 
@@ -70,9 +70,15 @@ feat/<issue>-<slug> ──PR──► main ──(automatico)──► TEST
 
 - Ogni modifica parte da una issue e arriva su `main` **solo tramite PR**. `main` è protetto: servono i controlli `test` e `docker-build` verdi e non sono ammessi push diretti, nemmeno dagli admin.
 - **CI** (`.github/workflows/ci.yml`), a ogni PR e push su `main`: lint, test, build Docker.
-- **Deploy** (`.github/workflows/deploy.yml`): oggi solo manuale da `main` (Actions → Deploy → Run workflow). L'account di deploy si può usare solo da `refs/heads/main` (#7).
+- **Deploy su TEST** (`.github/workflows/deploy.yml`): parte da solo dopo ogni merge, se la CI su `main` è verde. Uno alla volta:
+  1. costruisce l'immagine del commit e la pubblica;
+  2. aggiorna Cloud Run con quell'immagine, indicata per impronta (digest) e non per nome;
+  3. **prova finale** (`tools/smoke_test.py`): chiama `/health` e lancia una run vera. Se non finisce `completed`, il deploy è rosso.
+
+  **Se il deploy è rosso alla prova finale**, la versione nuova è già in linea: guarda il [runbook](runbook.md#errori-del-servizio) per tornare a quella prima.
+
+  Si può lanciare anche a mano: Actions → Deploy → Run workflow, oppure `gh workflow run Deploy --ref main`.
 
 > Da completare:
 > - piano Terraform sulle PR e controllo settimanale delle derive (#21);
-> - rilascio TEST automatico al merge (#10);
 > - rilascio PROD dal tag con promozione per digest e rollback (#11).

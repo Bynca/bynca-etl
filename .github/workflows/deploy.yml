@@ -1,22 +1,32 @@
 name: Deploy
 
-# Solo avvio manuale finché la issue "CI/CD · verificare e attivare il deploy automatico su TEST"
-# non verifica i permessi e riattiva il trigger automatico dopo la CI su main.
+# Rilascio su TEST: da solo dopo ogni CI verde su main, oppure a mano (ADR 0003, #10).
 on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: ["main"]
   workflow_dispatch:
 
+# Un rilascio alla volta; se ne aspettano più di uno, resta solo l'ultimo.
 concurrency:
-  group: deploy-production
+  group: release-test
   cancel-in-progress: false
 
 env:
   REGION: europe-west1
   SERVICE: egm-mini-etl-api
   IMAGE: europe-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/egm-mini-etl/api
+  # il commit su cui è passata la CI; nell'avvio manuale, quello di main
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # event == 'push': una PR da un fork con un branch chiamato "main" non deve arrivare qui
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,6 +34,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
 
       - name: Auth GCP via Workload Identity Federation
         uses: google-github-actions/auth@v2
@@ -35,14 +47,34 @@ jobs:
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Build e push immagine
+        id: image
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-          docker build -t "${IMAGE}:${{ github.sha }}" .
-          docker push "${IMAGE}:${{ github.sha }}"
+          docker build -t "${IMAGE}:${SHA}" .
+          docker push "${IMAGE}:${SHA}"
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${SHA}")" >> "$GITHUB_OUTPUT"
 
       - name: Deploy su Cloud Run
+        id: run
         uses: google-github-actions/deploy-cloudrun@v2
         with:
           service: ${{ env.SERVICE }}
           region: ${{ env.REGION }}
-          image: ${{ env.IMAGE }}:${{ github.sha }}
+          image: ${{ steps.image.outputs.digest }}
+
+      # Il servizio è privato: per chiamarlo serve un identity token dell'account di deploy.
+      - name: Token per la prova finale
+        id: token
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: id_token
+          id_token_audience: ${{ steps.run.outputs.url }}
+          create_credentials_file: false
+
+      - name: Prova finale
+        env:
+          URL: ${{ steps.run.outputs.url }}
+          ID_TOKEN: ${{ steps.token.outputs.id_token }}
+        run: python3 tools/smoke_test.py "$URL"
