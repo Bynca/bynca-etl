@@ -255,6 +255,8 @@ Per esempio: `https://console.cloud.google.com/firestore/databases/-default-/dat
 
 Una sottosezione per ogni alert (`infra/terraform/monitoring.tf`, ADR 0004). Ogni email di alert ha un link alla sua sottosezione. Gli alert arrivano all'indirizzo di `TF_VAR_alert_email` (mai nei file versionati). Le soglie sono nella variabile `alert_thresholds`.
 
+Ogni alert manda due email: "Alert firing" quando scatta e "Alert recovered" quando la condizione non è più vera. Per esempio, se nei 15 minuti successivi non ci sono altre run fallite, "Run fallita" si chiude da solo. Se arriva "recovered" e il dato in Firestore è a posto, non c'è altro da fare.
+
 Query di partenza in Esplora log, per tutte le sottosezioni:
 
 ```
