@@ -29,7 +29,7 @@ services:
 
   worker-extract:
     build: .
-    command: ["uv", "run", "--no-dev", "python", "-m", "etl.workers.cli", "extract"]
+    command: ["python", "-m", "etl.workers.cli", "extract"]
     environment:
       APP_ENV: docker
       LOG_LEVEL: INFO
@@ -46,7 +46,7 @@ services:
 
   worker-transform:
     build: .
-    command: ["uv", "run", "--no-dev", "python", "-m", "etl.workers.cli", "transform"]
+    command: ["python", "-m", "etl.workers.cli", "transform"]
     environment:
       APP_ENV: docker
       LOG_LEVEL: INFO
@@ -62,7 +62,7 @@ services:
 
   worker-load:
     build: .
-    command: ["uv", "run", "--no-dev", "python", "-m", "etl.workers.cli", "load"]
+    command: ["python", "-m", "etl.workers.cli", "load"]
     environment:
       APP_ENV: docker
       LOG_LEVEL: INFO

@@ -5,7 +5,7 @@ description = "Palestra ETL asincrona e idempotente (E, T, L) pronta per GitHub 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115.0,<0.130.0",
+    "fastapi>=0.130.0",
     "uvicorn>=0.32.0",
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",

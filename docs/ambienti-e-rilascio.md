@@ -71,6 +71,19 @@ Pool, provider e i due account di Terraform stanno nel bootstrap e non in Terraf
 > Da completare:
 > - procedura "nuovo ambiente" passo per passo (#8).
 
+## Sicurezza
+
+| Cosa | Come è protetta |
+|---|---|
+| Il servizio | È privato: Google controlla chi chiama (OIDC e `roles/run.invoker`) prima che la richiesta arrivi al programma |
+| La rete | Nessuna VPC e nessun firewall da gestire, perché non ci sono macchine. Serviranno se il database avrà un indirizzo privato (#22) |
+| Le identità | Permessi minimi e nessuna chiave da scaricare ([tabella](#identità-della-pipeline)) |
+| I secret | In Secret Manager ([come si aggiungono](sviluppo.md#aggiungere-un-secret)). GitHub blocca il push se ne trova uno in un commit |
+| Le dipendenze | Dependabot propone gli aggiornamenti ogni lunedì. Le action esterne sono bloccate a un commit preciso |
+| Il container | Gira con un utente senza privilegi |
+
+**Le PR di Dependabot** si trattano come le altre: CI verde e via libera della persona. Su quelle di Terraform il piano non compare, perché Dependabot non riceve i secret: prima del merge va lanciato in locale.
+
 ## Rilascio
 
 GitHub Flow ([ADR 0003](adr/0003-rilascio-ci-cd.md)):

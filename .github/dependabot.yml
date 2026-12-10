@@ -1,0 +1,25 @@
+# Ogni lunedì propone gli aggiornamenti, una PR per tipo. Una versione appena uscita si aspetta
+# 7 giorni (cooldown): se è stata compromessa, di solito si scopre prima.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { python: { patterns: ["*"] } }
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/terraform]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ["*"] } }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: terraform
+    directory: /infra/terraform
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
