@@ -10,6 +10,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 - Alert via email in Terraform (`monitoring.tf`): metriche `etl/run_count` ed `etl/run_duration` dai log e sette alert (run fallita, run saltate, run lenta, nessuna run riuscita, coda che cresce, errori 5xx, Scheduler), ciascuno con il link al runbook (#4).
 - Runbook completo nel README, con le email di apertura e di chiusura degli alert (#4).
 - Contesto di log per run: ogni riga emessa durante una run riporta `run_key`, `correlation_id`, `flow` e `task_type`; campo `logging.googleapis.com/trace` da `X-Cloud-Trace-Context` (#20).
+- API Error Reporting attivata via Terraform: gli errori dell'app compaiono raggruppati con lo stack trace (#20, PR #32).
 - Run serializzate su GCP (ADR 0001):
   - `POST /runs` calcola `run_key = flusso@slot`, registra la run e crea il task;
   - `POST /tasks/{tipo}` applica `MAX_WAIT`, prende il lucchetto ed esegue extract → transform → load;
@@ -22,16 +23,18 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e l
 - ADR 0001–0004: run, ambienti, rilascio CI/CD, osservabilità (#1, #17, #18, #19).
 - Campo `severity` nei log JSON per Cloud Logging (#3).
 - Protezione di `main`: si entra solo con PR e con i controlli `test` e `docker-build` verdi (#12).
-- API Error Reporting attivata via Terraform (#20).
 - Licenze dei componenti di terzi in `.claude/THIRD_PARTY_NOTICES.md`.
 
 ### Modificato
 - I duplicati sono l'evento `run.duplicate` con `reason` (`already_registered`, `running`, `closed`, `unknown_run`) e non più `run.skipped`, che resta solo per `max_wait` (ADR 0004, modifica del 2026-12-10, #20).
 - Lo slot di una run è arrotondato al minuto e un lancio manuale dello Scheduler usa l'ora attuale invece dello slot successivo; nuovo evento `run.manual` (#28).
+- Terraform ignora le etichette della revisione di Cloud Run, che mette il deploy: l'`apply` non crea più revisioni inutili. `tfplan` in `.gitignore` (PR #32).
 - Tutte le risorse GCP spostate da `europe-west8` (Milano) a `europe-west1` (Belgio), perché Cloud Tasks non è disponibile a Milano (PR #27).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`. `/jobs` e i worker restano per `docker compose` (#2).
 - Timeout di Cloud Run portato a 20 minuti (#2).
 - Il repository è ora pubblico, `Bynca/bynca-etl`, importato senza la storia precedente (#12).
 
 ### Problemi noti
+- Una run fallita manda due email: "Run fallita" ed "Errori del servizio", perché `/tasks` risponde 500 per far ritentare Cloud Tasks (#4).
+- Lo stato di Terraform è solo sul Mac della persona e l'`apply` si lancia a mano (#6, #21).
 - Lo store dei dati di business su GCP è SQLite in `/tmp`: si perde a ogni nuova istanza (#22).
