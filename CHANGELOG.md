@@ -18,6 +18,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Campo `error_type` nei log degli errori (#5).
 
 **Infrastruttura e rilascio**
+- Sicurezza: GitHub blocca i push con un secret, Dependabot propone gli aggiornamenti ogni settimana, il container non gira più come amministratore, librerie aggiornate (#44).
 - Le chiavi dell'app stanno in Secret Manager, a partire da quella di crawl4ai; la procedura è in `docs/sviluppo.md` (#13).
 - `terraform apply` automatico dopo il merge, con il piano come commento sulla PR e un controllo settimanale delle modifiche fatte a mano; se il piano cancella risorse la pipeline si ferma (#21).
 - Deploy automatico su TEST dopo ogni merge, con una prova finale: il servizio risponde e una run vera finisce bene (#10).

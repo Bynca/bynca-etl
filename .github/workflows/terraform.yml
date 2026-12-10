@@ -17,8 +17,11 @@ env:
 
 jobs:
   plan:
-    # le PR dai fork non ricevono secret né identità
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # le PR dai fork e di Dependabot non ricevono i secret: il piano lì non può girare
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,7 +32,7 @@ jobs:
         shell: bash # con pipefail: un errore a metà non passa inosservato
         working-directory: infra/terraform
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - uses: ./.github/actions/terraform
         with:
@@ -70,7 +73,7 @@ jobs:
       contents: read
       id-token: write # WIF
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - uses: ./.github/actions/terraform
         with:
