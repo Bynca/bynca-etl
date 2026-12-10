@@ -209,6 +209,18 @@ jsonPayload.run_key="main@2026-12-09T10:15:00+00:00"
 
 Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
 
+**Dove guardare oggi.** La dashboard unica arriva con #5. Fino ad allora (sostituisci `<PROJECT_ID>`):
+
+| Cosa | Dove nella console |
+|---|---|
+| Esecuzioni dello Scheduler ed esito | Cloud Scheduler → `egm-mini-etl-schedule` → Log |
+| Storico delle run: stato, tentativi, errori | Firestore → database `(default)` → collezione `runs` |
+| Task in attesa e tentativi | Cloud Tasks → `europe-west1` → `etl-main` |
+| Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
+| Eventi delle run | Esplora log, query `resource.type="cloud_run_revision"` e `jsonPayload.event:*` |
+
+Per esempio: `https://console.cloud.google.com/firestore/databases/-default-/data/panel/runs?project=<PROJECT_ID>`.
+
 **Chiedere a Claude:** l'MCP `gcp-observability` (in `.mcp.json`) e le skill `cloud-logging-query-generation` e `cloud-monitoring-alert-configuration` permettono di chiedere in linguaggio naturale, per esempio "mostrami gli errori dell'ultima ora".
 
 > Da completare:
@@ -245,6 +257,7 @@ Spesa oltre una soglia del budget. Verifica in Fatturazione → Report, filtrand
 
 ## Contribuire
 
+0. **Changelog:** ogni PR che cambia un comportamento aggiunge una riga in [`CHANGELOG.md`](CHANGELOG.md), sezione "Non rilasciato".
 1. **Parti da una issue.** Le issue sono il contesto persistente del lavoro e usano il template `.github/ISSUE_TEMPLATE/factory.yml`: tipo, priorità, descrizione, criteri di accettazione con la loro prova, regole di validazione, quando fermarsi, perimetro, dipendenze.
 2. **Etichette:**
 

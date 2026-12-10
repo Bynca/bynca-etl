@@ -1,0 +1,32 @@
+# Changelog
+
+Le modifiche rilevanti del progetto, dalla più recente.
+
+Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e le versioni seguono [SemVer](https://semver.org/lang/it/). Ogni PR che cambia un comportamento aggiunge una riga in "Non rilasciato". Al rilascio di un tag `vX.Y.Z` (#11) quella sezione prende il numero di versione.
+
+## [Non rilasciato]
+
+### Aggiunto
+- Run serializzate su GCP (ADR 0001):
+  - `POST /runs` calcola `run_key = flusso@slot`, registra la run e crea il task;
+  - `POST /tasks/{tipo}` applica `MAX_WAIT`, prende il lucchetto ed esegue extract → transform → load;
+  - registro delle run su Firestore (`runs/{run_key}`) e coda Cloud Tasks `etl-main` con un task alla volta;
+  - `force` per rilanciare una run già chiusa.
+
+  (#2, PR #26)
+- Eventi del ciclo di vita nei log: `run.queued`, `run.started`, `run.completed`, `run.failed`, `run.skipped` e `run.duplicate`, con i campi `run_key` e `correlation_id` (#2, PR #26).
+- `README.md` completo: architettura, avvio in locale, configurazione, ambienti, rilascio, osservabilità, runbook, contribuire, decisioni (#23, PR #25).
+- ADR 0001–0004: run, ambienti, rilascio CI/CD, osservabilità (#1, #17, #18, #19).
+- Campo `severity` nei log JSON per Cloud Logging (#3).
+- Protezione di `main`: si entra solo con PR e con i controlli `test` e `docker-build` verdi (#12).
+- Licenze dei componenti di terzi in `.claude/THIRD_PARTY_NOTICES.md`.
+
+### Modificato
+- Tutte le risorse GCP spostate da `europe-west8` (Milano) a `europe-west1` (Belgio), perché Cloud Tasks non è disponibile a Milano (PR #27).
+- Lo Scheduler chiama `POST /runs` invece di `POST /jobs`. `/jobs` e i worker restano per `docker compose` (#2).
+- Timeout di Cloud Run portato a 20 minuti (#2).
+- Il repository è ora pubblico, `Bynca/bynca-etl`, importato senza la storia precedente (#12).
+
+### Problemi noti
+- Un lancio manuale dello Scheduler potrebbe occupare lo slot programmato successivo (#28, da confermare).
+- Lo store dei dati di business su GCP è SQLite in `/tmp`: si perde a ogni nuova istanza (#22).
