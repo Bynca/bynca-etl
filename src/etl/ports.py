@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
-from etl.contracts import JobStatus, TransformedRecord
+from etl.contracts import Collected, JobStatus, TransformedRecord
 from etl.runs.models import RunRecord, TaskPayload
 
 
@@ -20,6 +20,12 @@ class StorePort(Protocol):
     ) -> None: ...
     def upsert_records(self, job_id: str, records: list[TransformedRecord]) -> int: ...
     def count_records(self) -> int: ...
+
+
+class DatabasePort(Protocol):
+    """Database dei dati di business. `save` è idempotente e restituisce le righe nuove."""
+
+    def save(self, data: Collected) -> int: ...
 
 
 class RunLedgerPort(Protocol):
@@ -41,4 +47,6 @@ class TaskQueuePort(Protocol):
 
 class TaskFacadePort(Protocol):
     def supports(self, tipo: str) -> bool: ...
-    def run(self, tipo: str, run_key: str, correlation_id: str, params: dict[str, Any]) -> None: ...
+    def run(
+        self, tipo: str, run_key: str, correlation_id: str, params: dict[str, Any]
+    ) -> str | None: ...

@@ -12,6 +12,7 @@ dependencies = [
     "redis>=8.2.0",
     "google-cloud-tasks>=2.16",
     "google-cloud-firestore>=2.19",
+    "psycopg[binary]>=3.2",
 ]
 
 [dependency-groups]

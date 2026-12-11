@@ -8,14 +8,19 @@ flowchart LR
   A -- "register: queued" --> F[(Firestore runs/run_key)]
   A -- "crea task" --> Q[Cloud Tasks etl-main<br/>1 task alla volta]
   Q -- "POST /tasks/main (OIDC)" --> A
-  A -- "claim, extract → transform → load, esito" --> F
+  A -- "claim, lavoro, esito" --> F
+  A -- "a cascata: crea task" --> L[Cloud Tasks etl-load<br/>1 task alla volta]
+  L -- "POST /tasks/load (OIDC)" --> A
+  A -- "file" --> B[(Archivio)]
+  A -- "righe" --> D[(Postgres)]
 ```
 
 | Passo | Cosa succede |
 |---|---|
 | `POST /runs` | Calcola `run_key = flusso@slot`, con lo slot in UTC arrotondato al minuto. Lo slot viene dall'header `X-CloudScheduler-ScheduleTime` oppure da `slot` nel corpo. Se l'header è nel futuro (lancio manuale dello Scheduler, che manda l'orario della prossima esecuzione) lo slot è l'ora attuale e nel log c'è l'evento `run.manual` (#28). Registra la run come `queued` e crea un task, solo se la run non è già in coda, in corso o chiusa |
 | Cloud Tasks `etl-main` | Consegna **un task alla volta** (`max_concurrent_dispatches = 1`). Se la risposta è `500`, ritenta fino a 3 volte |
-| `POST /tasks/main` | Se la run aspetta da più di `MAX_WAIT` (15 minuti) diventa `skipped`. Altrimenti prende il lucchetto (25 minuti) ed esegue extract → transform → load. Chiude la run come `completed` oppure `failed` |
+| `POST /tasks/main` | Se la run aspetta da più di `MAX_WAIT` (15 minuti) diventa `skipped`. Altrimenti prende il lucchetto (25 minuti), **raccoglie** (extract → transform) e salva i file nell'archivio. Poi lancia la run `load` e si chiude come `completed` oppure `failed`. Se i file della run ci sono già, non raccoglie di nuovo |
+| `POST /tasks/load` | Una run a sé (`load@slot`), con la sua coda: **carica** nel database i dati dall'archivio. Non si salta mai per attesa. Se il database non risponde si ritenta solo lei |
 | `force: true` | Rilancia una run `completed`, `skipped` o `failed` con la stessa `run_key`, sempre passando dalla coda. Nel registro resta `forced = true` |
 
 **Stati di una run:** `queued` → `running` → `completed`, `failed` oppure `skipped`.
@@ -34,7 +39,9 @@ flowchart LR
 - non ci va un database SQLite;
 - i file temporanei vanno in `/tmp`.
 
-**Idempotenza della load:** è logica di business ed è decisa in ADR 0005 (#22, rimandata). Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
+**Prova in corso (#53):** i dati sono simulati (`src/etl/domain/simulation.py`) e le tabelle provvisorie (`db/prova.sql`). Le scelte definitive vanno nell'ADR 0005 (#22).
+
+**Idempotenza della load:** ogni riga ha una chiave naturale e una già presente non si riscrive. Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
 
 **Resta per `docker compose`:** `POST /jobs`, `GET /jobs/{job_id}` e i tre worker su Redis (flusso storico).
 
