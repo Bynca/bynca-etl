@@ -1,0 +1,221 @@
+{
+  "displayName": "EGM Mini ETL – Costi",
+  "mosaicLayout": {
+    "columns": 48,
+    "tiles": [
+      {
+        "width": 48,
+        "height": 4,
+        "widget": {
+          "text": {
+            "format": "MARKDOWN",
+            "style": {},
+            "content": "**Quanto si spende, in euro.** È una stima, aggiornata ogni pochi minuti e senza IVA: i consumi misurati per i prezzi di listino. **Non comprende** Crawl4AI, Supabase e le chiavi di AI Studio, che si pagano altrove, né l'archivio delle immagini (pochi centesimi). [Conto ufficiale](https://console.cloud.google.com/billing/linkedaccount?project=${project_id})"
+          }
+        }
+      },
+      {
+        "yPos": 4,
+        "width": 12,
+        "height": 7,
+        "widget": {
+          "title": "Spesa totale, 30 giorni (€)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${eur_totale}
+            }
+          }
+        }
+      },
+      {
+        "xPos": 12,
+        "yPos": 4,
+        "width": 12,
+        "height": 7,
+        "widget": {
+          "title": "di cui modelli Gemini, 30 giorni (€)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${eur_gemini_30d}
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 4,
+        "width": 12,
+        "height": 7,
+        "widget": {
+          "title": "Modelli Gemini, 24 ore (€)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${eur_24h}
+            }
+          }
+        }
+      },
+      {
+        "xPos": 36,
+        "yPos": 4,
+        "width": 12,
+        "height": 7,
+        "widget": {
+          "title": "Token senza prezzo (deve essere 0)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${senza_prezzo}
+            },
+            "thresholds": [
+              {
+                "value": 0.5,
+                "color": "YELLOW",
+                "direction": "ABOVE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "yPos": 11,
+        "width": 24,
+        "height": 13,
+        "widget": {
+          "title": "Per che cosa si spende, 30 giorni (€)",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "prometheusQuery": ${eur_per_voce}
+                }
+              }
+            ],
+            "metricVisualization": "NUMBER"
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 11,
+        "width": 24,
+        "height": 13,
+        "widget": {
+          "title": "Gemini per modello, 30 giorni (€)",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "prometheusQuery": ${modelli_30d}
+                }
+              }
+            ],
+            "metricVisualization": "NUMBER"
+          }
+        }
+      },
+      {
+        "yPos": 24,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Spesa Gemini nel tempo, per modello (€)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "targetAxis": "Y1",
+                "legendTemplate": "$${metric.labels.model_user_id}",
+                "timeSeriesQuery": {
+                  "prometheusQuery": ${eur_per_modello}
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 24,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Token Gemini nel tempo",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "targetAxis": "Y1",
+                "legendTemplate": "$${metric.labels.model_user_id} $${metric.labels.type}",
+                "timeSeriesQuery": {
+                  "prometheusQuery": ${token}
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "yPos": 38,
+        "width": 16,
+        "height": 7,
+        "widget": {
+          "title": "Cloud Run: quota gratuita usata, 30 giorni (%)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${run_gratis}
+            },
+            "thresholds": [
+              {
+                "value": 80,
+                "color": "YELLOW",
+                "direction": "ABOVE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 16,
+        "yPos": 38,
+        "width": 16,
+        "height": 7,
+        "widget": {
+          "title": "Firestore: letture gratuite usate, 24 ore (%)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${letture_gratis}
+            },
+            "thresholds": [
+              {
+                "value": 80,
+                "color": "YELLOW",
+                "direction": "ABOVE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 32,
+        "yPos": 38,
+        "width": 16,
+        "height": 7,
+        "widget": {
+          "title": "Firestore: scritture gratuite usate, 24 ore (%)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "prometheusQuery": ${scritture_gratis}
+            },
+            "thresholds": [
+              {
+                "value": 80,
+                "color": "YELLOW",
+                "direction": "ABOVE"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

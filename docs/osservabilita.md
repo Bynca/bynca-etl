@@ -36,6 +36,18 @@ Le ore sono italiane. Fanno eccezione la `run_key` e le email di alert di Google
 - Le tabelle sono query SQL di Log Analytics: contengono i log dal 2026-12-10 alle 16:52 UTC in poi.
 - La dashboard è in `infra/terraform/dashboard.json.tftpl`. Le modifiche fatte dalla pagina si salvano da sole, ma si perdono al primo `apply`: per tenerle vanno riportate nel file.
 
+## Dashboard dei costi
+
+Quanto si spende e per che cosa, in euro:
+
+```bash
+terraform -chdir=infra/terraform output dashboard_costi_url
+```
+
+- È una **stima** senza IVA: i consumi misurati da Google per i prezzi di listino, oltre le quote gratuite. Il conto ufficiale resta la fatturazione, che arriva in ritardo.
+- **Non comprende** Crawl4AI, Supabase, le chiavi di AI Studio e l'archivio delle immagini.
+- Prezzi e cambio sono in una tabella sola, in `infra/terraform/costi.tf`. Se "Token senza prezzo" non è 0, si sta usando un modello che lì manca: il totale è più basso del vero.
+
 ## Log
 
 Log JSON su stdout, uno per riga, con il campo `severity` letto da Cloud Logging ([ADR 0004](adr/0004-osservabilita-monitoraggio.md)).
