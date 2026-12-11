@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="580" viewBox="0 0 680 580" role="img" font-family="Helvetica, Arial, sans-serif">
+<title>Schema dei componenti dell'ETL Bynca</title>
+<desc>Fonti esterne lette tramite Crawl4AI e LLM alimentano la raccolta nel servizio ETL su Cloud Run in europe-west1; raccolta, trasformazione e pubblicazione usano Cloud Storage, Firestore e i servizi di supporto; la pubblicazione invia i lotti allo schema etl del Supabase della webapp, fuori da GCP.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5E5E5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<style>
+.th{font-size:14px;font-weight:bold}
+.ts{font-size:12px}
+.arr{stroke:#5E5E5E;stroke-width:1.5;fill:none}
+</style>
+<rect x="0" y="0" width="680" height="580" fill="#FFFFFF"/>
+<rect x="40" y="30" width="180" height="56" rx="8" fill="#EFEFEF" stroke="#5E5E5E" stroke-width="0.5"/>
+<text class="th" x="130" y="49" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Fonti esterne</text>
+<text class="ts" x="130" y="68" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">siti IR, SDIR, Borsa</text>
+<rect x="250" y="30" width="180" height="56" rx="8" fill="#EFEFEF" stroke="#5E5E5E" stroke-width="0.5"/>
+<text class="th" x="340" y="49" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Crawl4AI e LLM</text>
+<text class="ts" x="340" y="68" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">lettura e decisioni</text>
+<rect x="460" y="30" width="180" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th" x="550" y="49" text-anchor="middle" dominant-baseline="central" fill="#085041">Scheduler e Tasks</text>
+<text class="ts" x="550" y="68" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">un flusso per slot</text>
+<line x1="220" y1="58" x2="248" y2="58" class="arr" marker-end="url(#arrow)"/>
+<rect x="30" y="110" width="620" height="270" rx="20" fill="#F7F7F7" stroke="#5E5E5E" stroke-width="0.5"/>
+<text class="th" x="46" y="368" dominant-baseline="central" fill="#2C2C2C">GCP · europe-west1</text>
+<rect x="46" y="146" width="588" height="120" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th" x="618" y="166" text-anchor="end" dominant-baseline="central" fill="#085041">Cloud Run · servizio ETL</text>
+<rect x="66" y="186" width="166" height="56" rx="8" fill="#FFFFFF" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="149" y="204" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Raccolta</text>
+<text class="ts" x="149" y="224" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">pagine e documenti</text>
+<rect x="255" y="186" width="166" height="56" rx="8" fill="#FFFFFF" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="338" y="204" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Trasformazione</text>
+<text class="ts" x="338" y="224" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">contratto 2.1</text>
+<rect x="444" y="186" width="166" height="56" rx="8" fill="#FFFFFF" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="527" y="204" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Pubblicazione</text>
+<text class="ts" x="527" y="224" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">delta per impronta</text>
+<line x1="232" y1="214" x2="253" y2="214" class="arr" marker-end="url(#arrow)"/>
+<line x1="421" y1="214" x2="442" y2="214" class="arr" marker-end="url(#arrow)"/>
+<path d="M340 86 L340 98 L149 98 L149 184" class="arr" marker-end="url(#arrow)"/>
+<line x1="550" y1="86" x2="550" y2="144" class="arr" marker-end="url(#arrow)"/>
+<rect x="66" y="296" width="166" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th" x="149" y="314" text-anchor="middle" dominant-baseline="central" fill="#085041">Cloud Storage</text>
+<text class="ts" x="149" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">file, pacchetti, lotti</text>
+<rect x="255" y="296" width="166" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th" x="338" y="314" text-anchor="middle" dominant-baseline="central" fill="#085041">Firestore regionale</text>
+<text class="ts" x="338" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">stato · backup</text>
+<rect x="444" y="296" width="166" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th" x="527" y="314" text-anchor="middle" dominant-baseline="central" fill="#085041">Supporto</text>
+<text class="ts" x="527" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">segreti, analisi, log</text>
+<line x1="149" y1="266" x2="149" y2="294" class="arr" marker-end="url(#arrow)"/>
+<line x1="338" y1="266" x2="338" y2="294" class="arr" marker-end="url(#arrow)"/>
+<line x1="527" y1="266" x2="527" y2="294" class="arr" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+<path d="M610 222 L626 222 L626 392 L149 392 L149 448" class="arr" marker-end="url(#arrow)"/>
+<rect x="30" y="410" width="620" height="112" rx="20" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text class="th" x="46" y="432" dominant-baseline="central" fill="#712B13">Supabase della webapp · fuori da GCP</text>
+<rect x="66" y="450" width="166" height="56" rx="8" fill="#FFFFFF" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="149" y="468" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Schema etl</text>
+<text class="ts" x="149" y="488" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">applica_lotto</text>
+<rect x="255" y="450" width="166" height="56" rx="8" fill="#FFFFFF" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="338" y="468" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Tabelle dell'app</text>
+<text class="ts" x="338" y="488" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">schema dell'app</text>
+<rect x="444" y="450" width="166" height="56" rx="8" fill="#FFFFFF" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="527" y="468" text-anchor="middle" dominant-baseline="central" fill="#2C2C2C">Webapp Bynca</text>
+<text class="ts" x="527" y="488" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">Post-IPO, Pre-IPO</text>
+<line x1="232" y1="478" x2="253" y2="478" class="arr" marker-end="url(#arrow)"/>
+<line x1="421" y1="478" x2="442" y2="478" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="340" y="550" text-anchor="middle" dominant-baseline="central" fill="#5E5E5E">Frecce piene: flusso dei dati · tratteggiate: servizi di supporto</text>
+</svg>
