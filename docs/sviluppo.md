@@ -81,11 +81,28 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 
 `.env` è in `.gitignore`. Nel repository va solo `.env.example`.
 
+### Modelli Gemini e cache, per il crawler
+
+Il codice è lo stesso in locale e su Google Cloud, senza file di chiavi: cambia solo l'identità.
+
+- **In locale** ti colleghi con il tuo account, una volta sola: `gcloud auth application-default login`.
+- **Su Google Cloud** si usa da solo l'account di runtime, con i permessi dati da Terraform (`infra/terraform/modelli.tf`).
+
+| Variabile | In locale | Su Google Cloud |
+|---|---|---|
+| `GOOGLE_CLOUD_PROJECT` | `<PROJECT_ID>` | la imposta Terraform |
+| `GOOGLE_CLOUD_LOCATION` | `eu` | `eu`: Flash è elaborato in Europa |
+| `GOOGLE_GENAI_USE_VERTEXAI` | `true` | `true` |
+| `FIRESTORE_DATABASE` | `crawler-dev`, database di prova | `crawler` |
+| `GEMINI_API_KEY` | chiave di [AI Studio](https://aistudio.google.com/apikey), nel `.env` | secret `gemini-api-key` |
+
+La chiave serve solo a Gemini Decision, che non è ancora su Vertex AI: lì vanno solo documenti pubblici. `FIRESTORE_DATABASE` va passato a mano, `firestore.Client(database=...)`: senza, si scrive in `(default)`, dove sta il registro delle run.
+
 ### Aggiungere un secret
 
 Servono due PR, perché Cloud Run non parte se il secret non ha ancora un valore.
 
-1. **Prima PR:** in `infra/terraform/secrets.tf` il secret, vuoto, e il permesso di lettura per l'account di runtime.
+1. **Prima PR:** in `infra/terraform/` il secret, vuoto (esempi in `secrets.tf`), e il permesso di lettura per l'account di runtime.
 2. **Dopo il merge, la persona** carica il valore dagli appunti, così non compare sullo schermo né nella cronologia. **L'ordine conta:** prima si incolla il comando nel terminale senza premere Invio, poi si copia il valore, poi si preme Invio.
    ```bash
    pbpaste | tr -d '\n' | gcloud secrets versions add <nome-del-secret> --data-file=- --project=<PROJECT_ID>
