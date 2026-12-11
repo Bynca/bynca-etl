@@ -46,7 +46,7 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | ✅ Dashboard, 7 alert via email, errori raggruppati | [Osservabilità](docs/osservabilita.md) |
 | ✅ Dopo ogni merge, infrastruttura e applicazione si aggiornano da sole su TEST | [Ambienti e rilascio](docs/ambienti-e-rilascio.md#rilascio) |
 | 🚧 Un solo ambiente, TEST | #8, #9 |
-| ⚠️ Fonti simulate, e dati salvati su SQLite in `/tmp`: si perdono a ogni nuova istanza | #22 |
+| 🚧 Fonti simulate; cronistoria delle run e registro dei documenti in lavorazione | #46 |
 
 ## Decisioni
 

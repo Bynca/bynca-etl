@@ -76,7 +76,7 @@ Pool, provider e i due account di Terraform stanno nel bootstrap e non in Terraf
 | Cosa | Come è protetta |
 |---|---|
 | Il servizio | È privato: Google controlla chi chiama (OIDC e `roles/run.invoker`) prima che la richiesta arrivi al programma |
-| La rete | Nessuna VPC e nessun firewall da gestire, perché non ci sono macchine. Serviranno se il database avrà un indirizzo privato (#22) |
+| La rete | Nessuna VPC e nessun firewall da gestire, perché non ci sono macchine né database su GCP ([ADR 0005](adr/0005-idempotenza-load-store-dati.md)). Servirebbe Cloud NAT solo se Supabase chiedesse un indirizzo fisso di provenienza |
 | Le identità | Permessi minimi e nessuna chiave da scaricare ([tabella](#identità-della-pipeline)) |
 | I secret | In Secret Manager ([come si aggiungono](sviluppo.md#aggiungere-un-secret)). GitHub blocca il push se ne trova uno in un commit |
 | I file | Bucket privato, lo usa solo l'account di runtime; tiene le versioni, quindi un file cancellato per errore si recupera |
