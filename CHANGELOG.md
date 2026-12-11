@@ -37,6 +37,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
 
 ### Modificato
+- Deciso dove vanno i dati: file e registro su Google, dati finali nel Supabase della webapp (ADR 0005, #22).
 - Più flussi con orari diversi, da una tabella sola (`infra/terraform/flussi.tf`); `recupero` rilancia da solo i caricamenti falliti e le run interrotte. La dashboard mostra lo stato di ogni flusso e si può filtrare su uno (#57).
 - Orari: si salva in UTC, si ragiona e si mostra in ora italiana. La dashboard dice se un guasto si è risolto da solo e perché (#53).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`, che resta per `docker compose`; Cloud Run ha 20 minuti di tempo massimo (#2).
