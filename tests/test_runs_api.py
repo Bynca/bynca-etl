@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 
+import etl.api
+from etl.adapters.database_memory import DatabaseMemory
 from etl.adapters.ledger_memory import RunLedgerMemory
-from etl.adapters.store_sqlite import StoreSQLite
 from etl.adapters.taskqueue_memory import InMemoryTaskQueue
 from etl.api import app
 from etl.runs.facade import TaskFacade
@@ -15,24 +17,31 @@ RUN_KEY = "main@2026-12-09T10:15:00+00:00"
 NOW = datetime(2026, 12, 9, 10, 15, 5, tzinfo=UTC)
 
 
-def wire(inline: bool) -> tuple[RunLedgerMemory, InMemoryTaskQueue, StoreSQLite]:
-    ledger, store = RunLedgerMemory(), StoreSQLite(":memory:")
+@pytest.fixture(autouse=True)
+def files_dir(monkeypatch, tmp_path):
+    monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path))
+
+
+def wire(inline: bool) -> tuple[RunLedgerMemory, InMemoryTaskQueue, DatabaseMemory]:
+    ledger, database = RunLedgerMemory(), DatabaseMemory()
     queue = InMemoryTaskQueue()
-    service = RunService(ledger, queue, TaskFacade(store), clock=lambda: NOW)
+    service = RunService(
+        ledger, queue, TaskFacade(etl.api.settings.files_dir, database), clock=lambda: NOW
+    )
     if inline:
         queue.handler = service.execute
     app.state.run_service = service
-    return ledger, queue, store
+    return ledger, queue, database
 
 
 def test_scheduler_launch_runs_inline_to_completed():
     # AC6: senza GCP, coda inline
-    ledger, _, store = wire(inline=True)
+    ledger, _, database = wire(inline=True)
     resp = TestClient(app).post("/runs", json={"flow": "main"}, headers=SCHEDULE_HEADER)
     assert resp.status_code == 202
     assert resp.json()["run_key"] == RUN_KEY
     assert ledger.get(RUN_KEY).status == RunStatus.COMPLETED
-    assert store.count_records() == 3  # 3 ticker di default: 4 item grezzi, 1 duplicato
+    assert len(database.announcements) == 3  # 3 ticker di default: 4 item grezzi, 1 duplicato
 
 
 def test_task_endpoint_executes_queued_task():
@@ -88,7 +97,7 @@ class Clock:
 def wire_with_clock(now: datetime) -> tuple[RunLedgerMemory, InMemoryTaskQueue, Clock]:
     ledger, queue, clock = RunLedgerMemory(), InMemoryTaskQueue(), Clock(now)
     app.state.run_service = RunService(
-        ledger, queue, TaskFacade(StoreSQLite(":memory:")), clock=clock
+        ledger, queue, TaskFacade(etl.api.settings.files_dir, DatabaseMemory()), clock=clock
     )
     return ledger, queue, clock
 
@@ -132,8 +141,6 @@ def test_scheduler_retry_on_same_slot_is_duplicate():
 
 def test_trace_header_ends_up_on_every_request_line(json_logs, monkeypatch):
     # #20 AC3
-    import etl.api
-
     monkeypatch.setattr(etl.api.settings, "gcp_project_id", "prj")
     wire(inline=True)
     header = {**SCHEDULE_HEADER, "X-Cloud-Trace-Context": "105445aa7843bc8bf206b12000100000/1;o=1"}
@@ -142,3 +149,20 @@ def test_trace_header_ends_up_on_every_request_line(json_logs, monkeypatch):
     assert {line["event"] for line in run_lines} >= {"run.queued", "run.started", "run.completed"}
     expected = "projects/prj/traces/105445aa7843bc8bf206b12000100000"
     assert all(line["logging.googleapis.com/trace"] == expected for line in run_lines)
+
+
+def test_health_checks_that_the_file_archive_is_writable(monkeypatch, tmp_path):
+    # #45
+    client = TestClient(app)
+    monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path / "files"))
+    assert client.get("/health").status_code == 200
+
+    (tmp_path / "occupato").write_text("un file, non una cartella")
+    monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path / "occupato"))
+    assert client.get("/health").status_code == 503
+
+
+def test_unknown_flow_is_rejected():
+    wire(inline=True)
+    body = {"flow": "inesistente", "slot": "2026-12-09T10:00:00Z"}
+    assert TestClient(app).post("/runs", json=body).status_code == 422

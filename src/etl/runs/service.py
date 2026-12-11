@@ -14,6 +14,10 @@ from etl.runs.models import RunRecord, RunStatus, TaskPayload
 
 logger = logging.getLogger("etl.runs")
 
+RECOVERY = "recupero"  # il flusso che rilancia quello che è rimasto indietro (#57)
+RECOVERY_DELAY = timedelta(minutes=10)
+MAX_ATTEMPTS = 10  # oltre, il problema non è passeggero: serve una persona
+
 
 @dataclass(frozen=True)
 class LaunchResult:
@@ -79,6 +83,7 @@ class RunService:
         force: bool = False,
         params: dict[str, Any] | None = None,
         target_base_url: str | None = None,
+        chained: bool = False,
     ) -> LaunchResult:
         slot = normalize_slot(slot)
         run_key = make_run_key(flow, slot)
@@ -90,6 +95,7 @@ class RunService:
             status=RunStatus.QUEUED,
             queued_at=now,
             forced=force,
+            chained=chained,
             params=params or {},
         )
         log = {"run_key": run_key, "flow": flow}
@@ -100,7 +106,9 @@ class RunService:
             )
             return LaunchResult(run_key, enqueued=False)
 
-        payload = TaskPayload(run_key=run_key, flow=flow, forced=force, params=record.params)
+        payload = TaskPayload(
+            run_key=run_key, flow=flow, tipo=flow, forced=force, params=record.params
+        )
         try:
             self.queue.enqueue(payload, target_base_url)
         except Exception as exc:
@@ -110,7 +118,54 @@ class RunService:
         logger.info("Run in coda", extra={**log, "event": "run.queued", "forced": force})
         return LaunchResult(run_key, enqueued=True)
 
-    def execute(self, payload: TaskPayload) -> ExecResult:
+    def supports(self, flow: str) -> bool:
+        return flow == RECOVERY or self.facade.supports(flow)
+
+    def recover(self, target_base_url: str | None = None) -> list[str]:
+        """Rilancia i caricamenti falliti e le run appese. Restituisce le run_key rilanciate.
+
+        Una raccolta fallita no: rifarla costa crediti, lo decide una persona.
+        """
+        now, relaunched = self.clock(), []
+        for record in self.ledger.unfinished():
+            if record.attempts >= MAX_ATTEMPTS or record.flow == RECOVERY:
+                continue
+            if record.status == RunStatus.RUNNING:
+                if record.lock_expires_at is None or record.lock_expires_at > now:
+                    continue  # sta davvero girando
+                error = "interrotta: il programma si è fermato a metà"
+                if not self.ledger.fail(record.run_key, record.correlation_id, now, error):
+                    continue
+                logger.error(
+                    "Run fallita",
+                    extra={
+                        "run_key": record.run_key,
+                        "flow": record.flow,
+                        "event": "run.failed",
+                        "error": error,
+                        "error_type": "Interrotta",
+                    },
+                )
+            elif not record.flow.endswith("-load"):
+                continue
+            elif record.finished_at and now - record.finished_at < RECOVERY_DELAY:
+                continue  # Cloud Tasks potrebbe stare ancora ritentando
+            launched = self.launch(
+                record.flow,
+                record.slot,
+                force=True,
+                params=record.params,
+                target_base_url=target_base_url,
+                chained=record.chained,
+            )
+            if launched.enqueued:
+                relaunched.append(record.run_key)
+        logger.info(
+            "Recupero: run rilanciate", extra={"stage": "recover", "records_count": len(relaunched)}
+        )
+        return relaunched
+
+    def execute(self, payload: TaskPayload, target_base_url: str | None = None) -> ExecResult:
         run_key, now = payload.run_key, self.clock()
         log: dict[str, Any] = {"run_key": run_key, "flow": payload.flow, "task_type": payload.tipo}
         record = self.ledger.get(run_key)
@@ -121,10 +176,12 @@ class RunService:
             )
             return ExecResult(run_key, "duplicate")
 
-        # Le run forzate aspettano dall'accodamento, le altre dallo slot programmato.
+        # Le run forzate aspettano dall'accodamento, le altre dallo slot programmato. Quelle
+        # lanciate da un'altra run non si saltano: il lavoro a monte è già stato fatto.
         waited_from = record.queued_at if record.forced else record.slot
         if (
-            record.status in (RunStatus.QUEUED, RunStatus.FAILED)
+            not record.chained
+            and record.status in (RunStatus.QUEUED, RunStatus.FAILED)
             and now - waited_from > self.max_wait
         ):
             if self.ledger.skip(run_key, now, "max_wait"):
@@ -152,15 +209,35 @@ class RunService:
             return ExecResult(run_key, "duplicate")
 
         with log_context(**log):
-            return self._run(payload, claimed.attempts, correlation_id)
+            return self._run(payload, claimed, correlation_id, target_base_url)
 
-    def _run(self, payload: TaskPayload, attempt: int, correlation_id: str) -> ExecResult:
+    def _run(
+        self,
+        payload: TaskPayload,
+        record: RunRecord,
+        correlation_id: str,
+        target_base_url: str | None,
+    ) -> ExecResult:
         """Esegue la run col lucchetto preso: ogni riga di log riporta il contesto della run."""
         run_key = payload.run_key
-        logger.info("Run avviata", extra={"event": "run.started", "attempt": attempt})
+        logger.info("Run avviata", extra={"event": "run.started", "attempt": record.attempts})
         start = time.perf_counter()
         try:
-            self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
+            if payload.flow == RECOVERY:
+                next_flow = None
+                self.recover(target_base_url)
+            else:
+                next_flow = self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
+            if next_flow:
+                # dentro il try: se il lancio fallisce, questa run fallisce e si ritenta
+                self.launch(
+                    next_flow,
+                    record.slot,
+                    force=payload.forced,
+                    params=payload.params,
+                    target_base_url=target_base_url,
+                    chained=True,
+                )
         except Exception as exc:
             self.ledger.fail(run_key, correlation_id, self.clock(), str(exc))
             logger.exception(

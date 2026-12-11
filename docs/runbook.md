@@ -30,11 +30,12 @@ jsonPayload.event:"run."
 ## Run fallita
 - **Cosa significa:** almeno un `run.failed` in 15 minuti. La run è `failed` in Firestore e Cloud Tasks la ritenta fino a 3 volte.
 - **Come verificare:** Error Reporting mostra l'errore raggruppato con lo stack trace. Nei log filtra per `jsonPayload.run_key="<run_key>"`. In Firestore, `runs/<run_key>` ha `error` e `attempts`.
+- **Prima di tutto** guarda la tabella "Problemi" della dashboard: se è ✅, si è già risolta da sola. Se è un caricamento (`…-load`), [ci riprova `recupero`](flussi.md#se-qualcosa-va-storto) ogni mezz'ora.
 - **Cosa fare:** se l'errore è transitorio (rete, servizio esterno) e un ritentativo ha poi dato `run.completed`, non serve niente. Se è un errore di dati o di codice, correggi e rilancia con `POST /runs` e `"force": true` per lo stesso `slot`. Insieme arriva quasi sempre anche "Errori del servizio", perché una run fallita risponde 500 a Cloud Tasks.
 
 ## Run saltate
 - **Cosa significa:** più di 2 `run.skipped` (`reason=max_wait`) in un'ora. Le run aspettano più di 15 minuti in coda: una run precedente è bloccata o dura troppo.
-- **Come verificare:** in Firestore cerca le run `running` con `lock_expires_at` nel futuro. In Cloud Tasks → `etl-main` guarda i task in attesa e i tentativi.
+- **Come verificare:** in Firestore cerca le run `running` con `lock_expires_at` nel futuro. In Cloud Tasks → code `etl-*` guarda i task in attesa e i tentativi.
 - **Cosa fare:** se una run è appesa, il lucchetto scade da solo dopo 25 minuti e la coda riparte. Se succede spesso, guarda "Run lenta" e la durata delle run. Le run saltate si rilanciano con `force`, se servono.
 
 ## Run lenta
@@ -43,23 +44,24 @@ jsonPayload.event:"run."
 - **Cosa fare:** capisci quale fase rallenta (righe con `stage` della run). Se è il volume dei dati, serve dividere il lavoro: è una decisione da prendere con un'issue.
 
 ## Nessuna run riuscita
-- **Cosa significa:** nessun `run.completed` per 60 minuti. Copre i guasti che non producono errori: Scheduler in pausa, servizio rotto, permessi persi.
-- **Come verificare:** Cloud Scheduler → `egm-mini-etl-schedule`: stato (attivo o in pausa) e ultimi tentativi. Poi i log del servizio: arrivano le `POST /runs`? Ci sono `run.duplicate` o errori?
-- **Cosa fare:** se lo Scheduler è in pausa, `gcloud scheduler jobs resume egm-mini-etl-schedule --location europe-west1`. Se il servizio risponde 403, controlla `roles/run.invoker` dei service account dello Scheduler e dei task. Gli slot persi si rilanciano con `POST /runs` e `slot`.
+- **Cosa significa:** nessun `run.completed` per 60 minuti. `recupero` gira ogni mezz'ora, anche di notte: se manca anche lui, è fermo tutto. Copre i guasti che non producono errori: Scheduler in pausa, servizio rotto, permessi persi.
+- **Come verificare:** Cloud Scheduler → job `etl-*`: stato (attivo o in pausa) e ultimi tentativi. Poi i log del servizio: arrivano le `POST /runs`? Ci sono `run.duplicate` o errori?
+- **Cosa fare:** se lo Scheduler è in pausa, `gcloud scheduler jobs resume etl-<flusso> --location europe-west1`. Se il servizio risponde 403, controlla `roles/run.invoker` dei service account dello Scheduler e dei task. Gli slot persi si rilanciano con `POST /runs` e `slot`.
 
 ## Coda che cresce
-- **Cosa significa:** più di 2 task in `etl-main` per 30 minuti: i lanci arrivano più in fretta di quanto le run finiscano.
-- **Come verificare:** Cloud Tasks → `etl-main`: task in attesa, tentativi, ultimo errore.
-- **Cosa fare:** se una run è appesa, vedi "Run saltate". Se la coda è in pausa, `gcloud tasks queues resume etl-main --location europe-west1`. I task in eccesso diventano `skipped` da soli dopo `MAX_WAIT`.
+- **Cosa significa:** più di 2 task in una coda `etl-*` per 30 minuti: i lanci arrivano più in fretta di quanto le run finiscano.
+- **Come verificare:** Cloud Tasks → code `etl-*`: task in attesa, tentativi, ultimo errore.
+- **Cosa fare:** se una run è appesa, vedi "Run saltate". Se la coda è in pausa, `gcloud tasks queues resume etl-<flusso> --location europe-west1`. I task in eccesso diventano `skipped` da soli dopo `MAX_WAIT`.
 
 ## Errori del servizio
 - **Cosa significa:** risposte 5xx di Cloud Run in 15 minuti.
 - **Come verificare:** se è arrivato anche "Run fallita", parti da quello: `/tasks` risponde 500 apposta perché Cloud Tasks ritenti. Altrimenti Cloud Run → `egm-mini-etl-api` → Log, filtro `severity>=ERROR`, ed Error Reporting.
+- **Se il Deploy è rosso alla prova finale con un 503 di `/health`:** il dettaglio nei log del passo o del servizio. "Archivio dei file non scrivibile" vuol dire che manca l'accesso al bucket `<PROJECT_ID>-files`.
 - **Cosa fare:** se l'errore è comparso dopo un deploy, torna alla revisione precedente (Cloud Run → Revisioni → Gestisci traffico) e apri un'issue.
 
 ## Scheduler
 - **Cosa significa:** lo Scheduler non riesce a chiamare `POST /runs` (log `AttemptFinished` con `severity>=ERROR`). Al massimo un'email all'ora.
-- **Come verificare:** Cloud Scheduler → `egm-mini-etl-schedule` → Log: il campo `status` dice il motivo (per esempio `PERMISSION_DENIED`, `UNAVAILABLE`).
+- **Come verificare:** Cloud Scheduler → job `etl-*` → Log: il campo `status` dice il motivo (per esempio `PERMISSION_DENIED`, `UNAVAILABLE`).
 - **Cosa fare:** `PERMISSION_DENIED` → manca `roles/run.invoker` al service account dello Scheduler (`terraform plan` lo mostra). `UNAVAILABLE` o 5xx → vedi "Errori del servizio". Lo slot perso si rilancia con `POST /runs` e `slot`.
 
 ## Budget

@@ -8,6 +8,8 @@ resource "google_project_service" "apis" {
     "firestore.googleapis.com",
     "clouderrorreporting.googleapis.com",
     "secretmanager.googleapis.com",
+    "aiplatform.googleapis.com",
+    "generativelanguage.googleapis.com",
   ])
 
   service            = each.key
@@ -84,6 +86,34 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_service_account.tasks_invoker.email
       }
       env {
+        name  = "FILES_DIR"
+        value = "/mnt/files"
+      }
+      env {
+        name  = "FLOWS"
+        value = join(",", [for nome in keys(local.flussi) : nome if nome != "recupero"])
+      }
+      env {
+        name  = "PGSSLMODE" # la connessione al database è sempre cifrata
+        value = "require"
+      }
+      dynamic "env" {
+        for_each = local.env_modelli
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+      env {
+        name = "DATABASE_URL"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.database_url.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
         name = "CRAWL4AI_API_KEY"
         value_source {
           secret_key_ref {
@@ -91,6 +121,19 @@ resource "google_cloud_run_v2_service" "api" {
             version = "latest"
           }
         }
+      }
+
+      volume_mounts {
+        name       = "files"
+        mount_path = "/mnt/files"
+      }
+    }
+
+    volumes {
+      name = "files"
+      gcs {
+        bucket        = google_storage_bucket.files.name
+        mount_options = ["uid=1000", "gid=1000"] # l'utente del Dockerfile: di base scrive solo root
       }
     }
   }
@@ -105,6 +148,8 @@ resource "google_cloud_run_v2_service" "api" {
   depends_on = [
     google_project_service.apis,
     google_secret_manager_secret_iam_member.runtime_reads_crawl4ai_api_key,
+    google_secret_manager_secret_iam_member.runtime_reads_database_url,
+    google_storage_bucket_iam_member.runtime_files,
   ]
 }
 
@@ -119,39 +164,6 @@ resource "google_cloud_run_v2_service_iam_member" "scheduler_invoker" {
   location = var.region
   role     = "roles/run.invoker"
   member   = "serviceAccount:${google_service_account.scheduler_invoker.email}"
-}
-
-resource "google_cloud_scheduler_job" "ingest_job" {
-  name        = "egm-mini-etl-schedule"
-  description = "Lancia la run del flusso main verso POST /runs (ADR 0001)"
-  schedule    = var.schedule_cron
-  time_zone   = "Europe/Rome"
-  region      = var.region
-
-  http_target {
-    http_method = "POST"
-    uri         = "${google_cloud_run_v2_service.api.uri}/runs"
-    body = base64encode(jsonencode({
-      flow = "main"
-      params = {
-        perimeter = "egm-gcp"
-        tickers   = ["EGM1", "EGM2", "EGM3"]
-      }
-    }))
-    headers = {
-      "Content-Type" = "application/json"
-    }
-
-    oidc_token {
-      service_account_email = google_service_account.scheduler_invoker.email
-      audience              = google_cloud_run_v2_service.api.uri
-    }
-  }
-
-  depends_on = [
-    google_project_service.apis,
-    google_cloud_run_v2_service.api,
-  ]
 }
 
 # --- Run serializzate: registro su Firestore e coda Cloud Tasks (ADR 0001) ---
@@ -183,6 +195,26 @@ resource "google_cloud_tasks_queue" "etl_main" {
   depends_on = [google_project_service.apis]
 }
 
+# Il caricamento nel database parte quando finisce la raccolta, con la sua coda (#53):
+# se il database non risponde si ritenta solo lui.
+resource "google_cloud_tasks_queue" "etl_load" {
+  name     = "etl-load"
+  location = var.region
+
+  rate_limits {
+    max_concurrent_dispatches = 1
+  }
+
+  retry_config {
+    max_attempts  = 3
+    min_backoff   = "60s"
+    max_backoff   = "300s"
+    max_doublings = 2
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
 # Firma il token OIDC con cui Cloud Tasks chiama POST /tasks/{tipo}.
 resource "google_service_account" "tasks_invoker" {
   account_id   = "egm-mini-etl-tasks"
@@ -197,7 +229,7 @@ resource "google_cloud_run_v2_service_iam_member" "tasks_invoker" {
 }
 
 resource "google_project_iam_member" "runtime_roles" {
-  for_each = toset(["roles/cloudtasks.enqueuer", "roles/datastore.user"])
+  for_each = toset(["roles/cloudtasks.enqueuer", "roles/datastore.user", "roles/aiplatform.user"])
 
   project = var.project_id
   role    = each.key

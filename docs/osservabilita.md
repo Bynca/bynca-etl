@@ -10,21 +10,43 @@
 terraform -chdir=infra/terraform output dashboard_url
 ```
 
-**Va tutto bene se** run fallite, run saltate e task in coda sono a 0 e non ci sono alert aperti.
+**Va tutto bene se** nella tabella "I flussi sorvegliati" sono tutti ✅ e non ci sono alert aperti.
+
+**Per guardare un flusso solo**, sceglilo nel menu **flusso**, in alto. Vale per numeri, tabelle e grafici delle run; non per Scheduler, richieste e log, che restano complessivi.
+
+Nella tabella "Problemi":
+
+- ✅ **risolta da sola:** c'è stato un guasto, ma un ritentativo è riuscito. Non serve fare niente.
+- ❌ **da guardare:** nessun ritentativo è ancora riuscito. Il motivo è scritto accanto; cosa fare è nel [runbook](runbook.md).
 
 | Riga | Cosa mostra |
 |---|---|
-| Numeri delle ultime 24 ore | Run riuscite, fallite, saltate, durata p95, task in coda |
-| Run | Run per esito e tabella "Ultime run": ora, `run_key`, esito, durata, errore |
+| Numeri delle ultime 24 ore | Run riuscite, tentativi falliti, run saltate, durata p95, task in coda |
+| I flussi sorvegliati | Uno per riga: orario, stato, ultima run, ultimo caricamento |
+| Run | Run per esito e tabella "Ultime run": ora, flusso, esito, durata, `run_key` |
 | Durata | Media e p95, e tabella "Run più lente" |
-| Problemi | Righe `WARNING` e superiori con la causa, e alert aperti |
+| Problemi | Una riga per guasto, con il motivo e se si è risolto da solo, e alert aperti |
 | Traffico | Tentativi dello Scheduler per codice HTTP, richieste al servizio |
 | Dettaglio | Log `WARNING` e superiori |
+
+Le ore sono italiane. Fanno eccezione la `run_key` e le email di alert di Google, che sono in UTC.
 
 > **I riquadri sono vuoti?** Guarda il periodo in alto a destra: deve essere "Ultimo giorno", non un intervallo fisso.
 
 - Le tabelle sono query SQL di Log Analytics: contengono i log dal 2026-12-10 alle 16:52 UTC in poi.
 - La dashboard è in `infra/terraform/dashboard.json.tftpl`. Le modifiche fatte dalla pagina si salvano da sole, ma si perdono al primo `apply`: per tenerle vanno riportate nel file.
+
+## Dashboard dei costi
+
+Quanto si spende e per che cosa, in euro:
+
+```bash
+terraform -chdir=infra/terraform output dashboard_costi_url
+```
+
+- È una **stima** senza IVA: i consumi misurati da Google per i prezzi di listino, oltre le quote gratuite. Il conto ufficiale resta la fatturazione, che arriva in ritardo.
+- **Non comprende** Crawl4AI, Supabase, le chiavi di AI Studio e l'archivio delle immagini.
+- Prezzi e cambio sono in una tabella sola, in `infra/terraform/costi.tf`. Se "Token senza prezzo" non è 0, si sta usando un modello che lì manca: il totale è più basso del vero.
 
 ## Log
 
@@ -79,9 +101,10 @@ Sostituisci `<PROJECT_ID>`.
 
 | Cosa | Dove nella console |
 |---|---|
-| Esecuzioni dello Scheduler ed esito | Cloud Scheduler → `egm-mini-etl-schedule` → Log |
+| Esecuzioni dello Scheduler ed esito | Cloud Scheduler → job `etl-*` → Log |
 | Storico delle run: stato, tentativi, errori | Firestore → database `(default)` → collezione `runs` |
-| Task in attesa e tentativi | Cloud Tasks → `europe-west1` → `etl-main` |
+| Cache delle risposte dei modelli | Firestore → database `crawler` |
+| Task in attesa e tentativi | Cloud Tasks → `europe-west1` → code `etl-*` |
 | Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
 | Eventi delle run | Esplora log, query `resource.type="cloud_run_revision"` e `jsonPayload.event:*` |
 | Errori raggruppati con lo stack trace | Error Reporting |

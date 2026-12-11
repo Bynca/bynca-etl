@@ -53,6 +53,7 @@ APPLY = Account(
         "roles/logging.configWriter",
         "roles/monitoring.editor",
         "roles/secretmanager.admin",
+        "roles/storage.admin",
     ),
     "roles/storage.objectUser",
 )

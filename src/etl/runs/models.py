@@ -22,6 +22,7 @@ class RunRecord(BaseModel):
     status: RunStatus
     queued_at: datetime
     forced: bool = False
+    chained: bool = False  # lanciata da un'altra run: non ha un orario da rispettare
     attempts: int = 0
     correlation_id: str | None = None
     lock_expires_at: datetime | None = None

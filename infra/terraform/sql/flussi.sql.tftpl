@@ -1,0 +1,30 @@
+WITH attesi AS (
+  SELECT * FROM UNNEST([
+%{ for i, f in flussi ~}
+    STRUCT(${i} AS n, '${f.nome}' AS flusso, "${f.quando}" AS quando)%{ if i < length(flussi) - 1 },%{ endif }
+%{ endfor ~}
+  ])
+),
+run AS (
+  SELECT REGEXP_REPLACE(JSON_VALUE(json_payload.flow), '-load$', '') AS flusso,
+    ENDS_WITH(JSON_VALUE(json_payload.flow), '-load') AS carica, JSON_VALUE(json_payload.run_key) AS run_key,
+    MAX(timestamp) AS fine,
+    ARRAY_AGG(JSON_VALUE(json_payload.event) ORDER BY timestamp DESC LIMIT 1)[OFFSET(0)] AS esito
+  FROM `${log_view}`
+  WHERE resource.type = 'cloud_run_revision'
+    AND JSON_VALUE(json_payload.event) IN ('run.completed', 'run.failed', 'run.skipped')
+  GROUP BY 1, 2, 3
+),
+stato AS (
+  SELECT flusso,
+    MAX(IF(NOT carica, fine, NULL)) AS ultima_run, MAX(IF(carica AND esito = 'run.completed', fine, NULL)) AS ultimo_caricamento,
+    COUNTIF(NOT carica AND esito = 'run.completed') AS riuscite, COUNTIF(esito = 'run.failed') AS fallite, COUNTIF(esito = 'run.skipped') AS saltate
+  FROM run GROUP BY flusso
+)
+SELECT attesi.flusso, attesi.quando,
+  CASE WHEN stato.flusso IS NULL THEN '⏳ nessuna run nel periodo' WHEN fallite > 0 THEN '❌ da guardare' ELSE '✅ tutto bene' END AS stato,
+  FORMAT_TIMESTAMP('%d/%m %H:%M', ultima_run, 'Europe/Rome') AS ultima_run,
+  FORMAT_TIMESTAMP('%d/%m %H:%M', ultimo_caricamento, 'Europe/Rome') AS ultimo_caricamento,
+  IFNULL(riuscite, 0) AS riuscite, IFNULL(fallite, 0) AS fallite, IFNULL(saltate, 0) AS saltate
+FROM attesi LEFT JOIN stato ON attesi.flusso = stato.flusso
+ORDER BY attesi.n

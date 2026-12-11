@@ -11,7 +11,12 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 **Run**
 - Run in serie su Cloud Tasks e registrate su Firestore: lo stesso slot non parte due volte, `force` rilancia una run chiusa (#2).
 
+**Dati**
+- Prova: la raccolta salva i file nell'archivio e lancia il caricamento, che scrive su Postgres. Se il database non risponde si ritenta solo il caricamento. Dati simulati (#53).
+- Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
+
 **Osservabilità**
+- Dashboard dei costi: spesa stimata in euro, per voce e per modello Gemini (#62).
 - Dashboard `EGM Mini ETL`: numeri delle ultime 24 ore, grafici e tabelle per run, problemi con la causa (#5).
 - Sette alert via email, ognuno con il link al runbook (#4).
 - Log con `run_key` e `correlation_id` su ogni riga della run, collegati alla richiesta; errori raggruppati in Error Reporting (#3, #20).
@@ -19,6 +24,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 
 **Infrastruttura e rilascio**
 - Sicurezza: GitHub blocca i push con un secret, Dependabot propone gli aggiornamenti ogni settimana, il container non gira più come amministratore, librerie aggiornate (#44).
+- Pronti per il crawler i modelli Gemini e un database Firestore per la cache delle risposte; come collegarsi è in `docs/sviluppo.md` (#60).
 - Le chiavi dell'app stanno in Secret Manager, a partire da quella di crawl4ai; la procedura è in `docs/sviluppo.md` (#13).
 - `terraform apply` automatico dopo il merge, con il piano come commento sulla PR e un controllo settimanale delle modifiche fatte a mano; se il piano cancella risorse la pipeline si ferma (#21).
 - Deploy automatico su TEST dopo ogni merge, con una prova finale: il servizio risponde e una run vera finisce bene (#10).
@@ -31,6 +37,8 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
 
 ### Modificato
+- Più flussi con orari diversi, da una tabella sola (`infra/terraform/flussi.tf`); `recupero` rilancia da solo i caricamenti falliti e le run interrotte. La dashboard mostra lo stato di ogni flusso e si può filtrare su uno (#57).
+- Orari: si salva in UTC, si ragiona e si mostra in ora italiana. La dashboard dice se un guasto si è risolto da solo e perché (#53).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`, che resta per `docker compose`; Cloud Run ha 20 minuti di tempo massimo (#2).
 - Un lancio manuale dello Scheduler non occupa più lo slot successivo (evento `run.manual`); gli slot sono arrotondati al minuto (#28).
 - Una richiesta doppia è `run.duplicate`, non più `run.skipped` (#20).

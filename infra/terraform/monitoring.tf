@@ -67,7 +67,7 @@ resource "google_logging_metric" "run_duration" {
 resource "google_logging_metric" "scheduler_attempts" {
   name        = "etl/scheduler_attempts"
   description = "Tentativi dello Scheduler per codice HTTP della risposta"
-  filter      = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"${google_cloud_scheduler_job.ingest_job.name}\" AND jsonPayload.\"@type\"=\"type.googleapis.com/google.cloud.scheduler.logging.AttemptFinished\""
+  filter      = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=~\"^etl-\" AND jsonPayload.\"@type\"=\"type.googleapis.com/google.cloud.scheduler.logging.AttemptFinished\""
 
   metric_descriptor {
     metric_kind = "DELTA"
@@ -191,9 +191,9 @@ resource "google_monitoring_alert_policy" "queue_growing" {
   notification_channels = local.notify
 
   conditions {
-    display_name = "task in coda su etl-main"
+    display_name = "task in coda"
     condition_threshold {
-      filter          = "metric.type=\"cloudtasks.googleapis.com/queue/depth\" AND resource.type=\"cloud_tasks_queue\" AND resource.label.queue_id=\"${google_cloud_tasks_queue.etl_main.name}\""
+      filter          = "metric.type=\"cloudtasks.googleapis.com/queue/depth\" AND resource.type=\"cloud_tasks_queue\" AND resource.label.queue_id=starts_with(\"etl-\")"
       comparison      = "COMPARISON_GT"
       threshold_value = var.alert_thresholds.queue_depth
       duration        = "${var.alert_thresholds.queue_depth_for_s}s"
@@ -244,7 +244,7 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
   conditions {
     display_name = "tentativo dello Scheduler fallito"
     condition_matched_log {
-      filter = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"${google_cloud_scheduler_job.ingest_job.name}\" AND severity>=ERROR"
+      filter = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=~\"^etl-\" AND severity>=ERROR"
     }
   }
   # obbligatorio per gli alert sui log: al massimo un'email ogni ora
@@ -265,20 +265,30 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
 # Va scritto come lo restituisce l'API (niente xPos/yPos a 0, `style: {}` nei testi),
 # altrimenti ogni plan mostra una modifica: dopo ogni cambio, `terraform plan` deve dire "No changes".
 
+locals {
+  log_view = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
+
+  # i flussi dell'orario, più la prova che parte a ogni rilascio
+  flussi_in_dashboard = concat(
+    [for nome, f in local.flussi : { nome = nome, quando = f.quando }],
+    [{ nome = "main", quando = "a ogni rilascio (prova)" }],
+  )
+}
+
 resource "google_monitoring_dashboard" "etl" {
   depends_on = [google_logging_project_bucket_config.default]
 
   dashboard_json = templatefile("${path.module}/dashboard.json.tftpl", {
-    service      = var.service_name
-    queue        = google_cloud_tasks_queue.etl_main.name
-    runbook_url  = var.runbook_url
-    run_count    = local.run_count_metric
-    run_duration = local.run_duration_metric
-    scheduler    = "logging.googleapis.com/user/${google_logging_metric.scheduler_attempts.name}"
+    service     = var.service_name
+    runbook_url = var.runbook_url
+    nomi_flussi = jsonencode(local.flussi_in_dashboard[*].nome)
+    scheduler   = "logging.googleapis.com/user/${google_logging_metric.scheduler_attempts.name}"
     # In PromQL la metrica dai log "etl/x" si chiama logging_googleapis_com:user_etl_x.
     prom_runs     = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
     prom_duration = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
-    log_view      = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
+    log_view      = local.log_view
+    problemi_sql  = jsonencode(chomp(templatefile("${path.module}/sql/problemi.sql.tftpl", { log_view = local.log_view })))
+    flussi_sql    = jsonencode(chomp(templatefile("${path.module}/sql/flussi.sql.tftpl", { log_view = local.log_view, flussi = local.flussi_in_dashboard })))
   })
 }
 
