@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Bynca/bynca-etl/actions/workflows/ci.yml/badge.svg)](https://github.com/Bynca/bynca-etl/actions/workflows/ci.yml)
 
-Raccoglie ogni 15 minuti i dati sulle società EGM, li normalizza e li salva senza duplicati. Python 3.12 e FastAPI su Google Cloud Run.
+Raccoglie ogni 15 minuti i dati sulle società EGM, li normalizza e li salva senza duplicati. Python 3.13 e FastAPI su Google Cloud Run.
 
 ```mermaid
 flowchart LR
