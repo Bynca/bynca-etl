@@ -48,5 +48,5 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
 
 ### Problemi noti
-- I dati di business su GCP sono in SQLite su `/tmp`: si perdono a ogni nuova istanza (#22).
+- Fonti e dati simulati; la cronistoria delle run e il registro dei documenti sono ancora da fare (#46).
 - Una run fallita manda due email, "Run fallita" ed "Errori del servizio" (#4).

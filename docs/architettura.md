@@ -45,12 +45,12 @@ flowchart LR
 | Dashboard e viste del database (`..._ora_italiana`) | italiana |
 | Regole di lavoro: che giorno è, se la borsa è aperta | italiana, **sempre** con `ora_italiana()` di `src/etl/orario.py`. Mai `.date()` su un orario UTC: dopo mezzanotte dà il giorno prima |
 
-**Archivio dei file:** il programma salva PDF, Markdown e JSON nella cartella `FILES_DIR`, come file normali. In locale è `./data/files`; su GCP la stessa cartella è il bucket `<PROJECT_ID>-files`, quindi i file restano anche quando l'istanza si spegne. Come organizzarli non è ancora deciso (#22, #41). Tre limiti, perché sotto c'è un bucket:
+**Archivio dei file:** il programma salva PDF, Markdown e JSON nella cartella `FILES_DIR`, come file normali. In locale è `./data/files`; su GCP la stessa cartella è il bucket `<PROJECT_ID>-files`, quindi i file restano anche quando l'istanza si spegne. Come organizzarli lo decide l'ADR 0005: contenuti per impronta e pacchetto per run (#67). Tre limiti, perché sotto c'è un bucket:
 - due scritture insieme sullo stesso file: vince l'ultima, senza avviso;
 - non ci va un database SQLite;
 - i file temporanei vanno in `/tmp`.
 
-**Prova in corso (#53):** i dati sono simulati (`src/etl/domain/simulation.py`) e le tabelle provvisorie (`db/prova.sql`). Le scelte definitive vanno nell'ADR 0005 (#22).
+**Prova in corso (#53):** i dati sono simulati (`src/etl/domain/simulation.py`) e le tabelle provvisorie (`db/prova.sql`, `db/societa.sql`) stanno in un Postgres di laboratorio. Le scelte definitive sono nell'[ADR 0005](adr/0005-idempotenza-load-store-dati.md); il lavoro è in #46.
 
 **Idempotenza della load:** ogni riga ha una chiave naturale e una già presente non si riscrive. Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
 

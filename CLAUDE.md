@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Panoramica
-Pipeline ETL asincrona in Python 3.13 con FastAPI su Cloud Run (`europe-west1`), run serializzate con Cloud Tasks e registro su Firestore (ADR 0001); store SQLite; in locale coda in-memory o Redis. Alert via email ed Error Reporting (ADR 0004).
+Pipeline ETL asincrona in Python 3.13 con FastAPI su Cloud Run (`europe-west1`), run serializzate con Cloud Tasks e registro su Firestore (ADR 0001); persistenza delle run secondo l'ADR 0005 (Firestore, Cloud Storage, BigQuery); dati di prova su un Postgres di laboratorio. Alert via email ed Error Reporting (ADR 0004).
 
 ## Comandi di sviluppo
 - Lint e formattazione: `uv run ruff check . && uv run ruff format --check .`
@@ -12,7 +12,7 @@ Pipeline ETL asincrona in Python 3.13 con FastAPI su Cloud Run (`europe-west1`),
 ## Flusso ETL
 1. `extract`: gestisce retry su errori transitori (`TransientExtractError`).
 2. `transform`: normalizza, deduplica e applica le regole di business.
-3. `load`: scrittura idempotente sullo store.
+3. `load`: scrittura idempotente; la pubblicazione verso la webapp è rimandata (#68, #69).
 
 ## Log
 - JSON con `severity`; durante una run `run_key` e `correlation_id` arrivano dal contesto (`etl.logging.log_context`): non passarli a mano.
