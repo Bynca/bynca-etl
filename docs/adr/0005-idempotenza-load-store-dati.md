@@ -1,9 +1,38 @@
 # ADR 0005 · Persistenza dell'ETL su GCP, idempotenza e pubblicazione a delta verso Supabase
 
 Stato: **proposto** (decide la persona su #22)
-Data: 2026-12-11 (prima stesura 2026-12-10, rivista dopo il chiarimento della persona sul ruolo di Supabase)
+Data: 2026-12-11 (prima stesura 2026-12-10; rivista con le decisioni della persona e le prove su TEST)
 Issue: #22 (decisione), #45 (archivio dei file), #46 (database), #41 (flussi schedulati per argomento)
 Dipende da: ADR 0001 (lancio, serializzazione, registro delle run)
+
+## In breve
+
+- **Google** tiene i file raccolti e il registro di ciò che è già stato inviato.
+- **Il Supabase della webapp** riceve i dati finali: solo quelli nuovi o cambiati.
+- **Raccolta e caricamento sono due task separati**: se il caricamento fallisce, si ripete solo quello.
+- Nessun secondo database e nessun costo fisso su Google.
+
+## Decisioni della persona (2026-12-11)
+
+| Tema | Decisione |
+|---|---|
+| Destinazione | il Supabase della webapp, che esiste già in bozza e si può ancora modificare |
+| Caricamento | separato dalla raccolta: `<flusso>-load`, con la sua coda |
+| Storico in Supabase | solo il valore di oggi, salvo vincoli funzionali. Ce ne sono due: **prezzi e volumi**, un anno giorno per giorno (grafico «Andamento»); **dati di bilancio**, un valore per periodo (variazioni) |
+| Correzioni a mano | **vince la persona**: l'ETL non tocca più quel campo. Se poi la fonte cambia, avvisa il Master, che decide. I prezzi arrivano sempre dalla fonte |
+| Dati che spariscono dalla fonte | **si tengono**, con «non più visto dal»: l'ETL non cancella mai |
+| Backup | **una copia al giorno**. Si passa alla copia continua quando ci saranno deal veri |
+
+## Che cosa hanno mostrato le prove
+
+Con dati simulati, su TEST (#53, #57):
+
+- un caricamento fallito si ripete **senza rifare la raccolta**, che costa crediti;
+- un caricamento ripetuto **non crea doppioni**; uno in ritardo non copre un dato più nuovo (provato solo in locale);
+- due flussi allo stesso orario non si bloccano: i caricamenti si mettono in fila;
+- se un caricamento fallisce tre volte, il flusso `recupero` lo rilancia da solo.
+
+Non provato: il delta per impronta, la funzione nel Supabase della webapp e i volumi veri.
 
 ## Contesto
 
@@ -59,9 +88,9 @@ tentate) e lo **stato di ogni campo** (`trovato`, `cercato_non_trovato`, `non_ce
 
 ```mermaid
 flowchart LR
-    subgraph RUN["Task su Cloud Run (ADR 0001)"]
-        R[raccolta e trasformazione]
-        P[pubblicazione]
+    subgraph RUN["Due task su Cloud Run (ADR 0001)"]
+        R["flusso: raccolta e trasformazione"]
+        P["flusso-load: pubblicazione"]
     end
     subgraph GCS["Cloud Storage · europe-west1"]
         B1[contenuti/pdf, contenuti/md<br/>per impronta, immutabili]
@@ -81,6 +110,7 @@ flowchart LR
     BQ[BigQuery: tabelle esterne<br/>solo analisi]
     R --> B1
     R --> B2
+    R -.->|lancia| P
     R <--> F1
     R --- F0
     B2 --> P
@@ -107,8 +137,12 @@ Si rivaluta solo se la trasformazione richiede query relazionali fra molte socie
 
 ### 2. Il pacchetto della run (bronzo)
 
+La struttura delle cartelle è **indicativa**: si fissa quando si collega il crawler vero. Il bucket c'è già (#45). Valgono da
+subito tre regole: il file che chiude il pacchetto si scrive per ultimo, nulla si sovrascrive, gli originali si tengono
+**5 anni** (vademecum funzionale).
+
 ```text
-gs://bynca-<ambiente>-etl/
+gs://<project>-files/
   contenuti/pdf/<sha256[0:2]>/<sha256>.pdf        scritto solo se assente (ifGenerationMatch=0)
   contenuti/md/<sha256[0:2]>/<sha256>.md
   run/<flusso>/<aaaa>/<mm>/<gg>/<run_key>/<correlation_id>/
@@ -121,7 +155,8 @@ gs://bynca-<ambiente>-etl/
 
 `pacchetto.json`: `run_key`, `correlation_id`, `flusso`, `schema`, versione del collettore, `perimetro`, elenco dei file
 con impronta e righe, e `pacchetto_sha` (impronta dell'elenco ordinato). Senza `pacchetto.json` il pacchetto non esiste
-per la pubblicazione. Un nuovo tentativo (ritentativo o `force`) scrive in una cartella nuova: nulla si sovrascrive.
+per la pubblicazione. Se `pacchetto.json` c'è già, la raccolta **non si rifà**, nemmeno con `force`: costa crediti. Se manca,
+un nuovo tentativo scrive in una cartella nuova. Oggi la prova usa `dati.json` al posto di `pacchetto.json`.
 
 ### 3. Classi di informazione
 
@@ -129,11 +164,11 @@ La classe decide la chiave, la regola di scrittura, lo storico e **chi è il pro
 
 | Classe | Esempi | Chiave naturale | Regola | Storico | Proprietario in Supabase |
 |---|---|---|---|---|---|
-| A · Entità con stato | società, identificativi, profilo, EGA, specialist, revisore, settore, organi sociali | chiave stabile del contratto | sostituisce se l'impronta cambia | versioni nei pacchetti; in Supabase secondo lo schema dell'app | ETL per le Post-IPO; per i campi che il Master corregge a mano vale la correzione (punto 5) |
-| B · Fatti estratti | capitale sociale, azioni, flottante, data di ammissione, ricavi, PFN | (società, campo, periodo, fonte, documento) | nuova versione solo se il valore cambia | bitemporale: data del valore e data di osservazione | ETL |
+| A · Entità con stato | società, identificativi, profilo, EGA, specialist, revisore, settore, organi sociali | chiave stabile del contratto | sostituisce se l'impronta cambia | versioni nei pacchetti; in Supabase solo il valore di oggi | ETL per le Post-IPO; sui campi corretti a mano vince la persona (punto 5) |
+| B · Fatti estratti | capitale sociale, azioni, flottante, data di ammissione, ricavi, PFN | (società, campo, periodo, fonte, documento) | nuova versione solo se il valore cambia | nei pacchetti con data del valore e di osservazione; in Supabase un valore per periodo | ETL |
 | C · Eventi immutabili | comunicati, documenti (metadati e link), notizie, internal dealing, prezzo al momento del comunicato | id della fonte o impronta | inserisci se assente; mai modificare | non serve | ETL |
 | D · Eventi con stato | eventi a calendario (confermata, da confermare, rinviata) | (società, tipo, data originaria) o id della fonte | sostituisce | versioni nei pacchetti | ETL |
-| E · Serie | sedute; quotazione corrente | (ISIN, seduta); (ISIN) | sedute: upsert per giorno; quotazione: sostituisce | la serie | ETL |
+| E · Serie | sedute; quotazione corrente | (ISIN, seduta); (ISIN) | sedute: upsert per giorno; quotazione: sostituisce | la serie, un anno in Supabase | ETL |
 | F · Proposte Pre-IPO | campi del deal ricavati dai documenti, stato del deal dai fatti pubblici | (deal, campo) | solo proposta, mai sul campo dell'EGA | nei pacchetti | **app (EGA)**: l'ETL scrive solo in una tabella di proposte |
 | G · Stato della raccolta | registro dei documenti, siti IR, illeggibili, cache delle decisioni | URL normalizzato, dominio, contesto | upsert | no | non va in Supabase |
 | H · Registri | richieste, decisioni, qualità | — | solo nel pacchetto | il pacchetto | non va in Supabase (una sintesi per run, se l'app la vuole) |
@@ -170,11 +205,13 @@ arriva due volte (ritentativo dopo un timeout, conferma persa) si scarta senza t
    Un pacchetto vecchio ripubblicato non riporta indietro lo stato;
 3. **assenza ≠ cancellazione**: un dato che una run non trova non si cancella; se la fonte era nel perimetro tentato
    (`cercato_non_trovato`) si aggiorna solo «non più visto dal»;
-4. **proprietà dei campi**: un campo corretto a mano nell'app (Master) o deciso dall'EGA non si sovrascrive.
+4. **vince la persona**: un campo corretto a mano nell'app (Master) o deciso dall'EGA non si sovrascrive. Se la fonte porta
+   un valore diverso da quello che aveva al momento della correzione, si segnala al Master.
 
-**`force`.** Rifà la run: pacchetto nuovo, pubblicazione nuova. Se i record sono uguali, il confronto delle impronte
-non invia nulla. Per riparare Supabase (dati cancellati o alterati dal lato app) c'è la modalità **ripubblica**: ignora
-`pubblicato` e rinvia tutti i record di un pacchetto; le regole 1–4 la rendono sicura.
+**`force`.** Su `<flusso>-load` ripete solo la pubblicazione: se i record sono uguali, il confronto delle impronte non invia
+nulla. Su `<flusso>` non rifà una raccolta già completa; per rifarla si cancella prima il suo pacchetto. Per riparare
+Supabase (dati cancellati o alterati dal lato app) c'è la modalità **ripubblica**: ignora `pubblicato` e rinvia tutti i
+record di un pacchetto; le regole 1–4 la rendono sicura.
 
 **Ordine.** I lotti di una stessa società e classe si applicano in ordine di `osservato_il`; nella fase 2 il lucchetto
 per società previsto nell'ADR 0001 vale anche per la pubblicazione.
@@ -198,9 +235,19 @@ Lo schema dell'app è di chi sviluppa l'app; l'ETL non scrive direttamente nelle
 - Versione del contratto (`etl.versione_contratto`): una modifica che non è un'aggiunta cambia la versione e si
   rilascia insieme dai due lati, come per il contratto del collettore.
 
-**Da concordare con l'app** (questo ADR non può farlo da solo): le tabelle dell'app che ricevono ciascuna classe, la
-corrispondenza dei campi con il contratto `egm-collettore/2.1`, quali campi il Master o l'EGA possono correggere, se
-l'app tiene lo storico (versioni) o solo il valore corrente, e se Supabase limita gli indirizzi di provenienza.
+- La funzione `security definer` sta in uno schema non esposto dalle API, con `search_path` fisso e il permesso di
+  eseguirla tolto a tutti tranne `etl_scrittore`.
+
+**Che cosa serve nella webapp** per ricevere i dati. Lo schema è una bozza, quindi è il momento giusto:
+
+1. un posto per la quotazione ogni 15 minuti, con l'ora dell'aggiornamento;
+2. i dati di bilancio come numeri, per società, voce e periodo;
+3. il link all'originale su comunicati e documenti;
+4. il codice della fonte, o l'impronta, su comunicati e documenti: è ciò che evita i doppioni;
+5. per ogni dato, da dove viene, quando è stato visto l'ultima volta e se l'ha corretto una persona.
+
+**Da concordare con chi sviluppa l'app**: la corrispondenza dei campi con il contratto `egm-collettore/2.1`, quali campi si
+possono correggere e se Supabase limita gli indirizzi di provenienza.
 
 ### 6. Stato su Firestore
 
@@ -230,29 +277,21 @@ Memorystore (26,94–41,61 $ al mese fissi più la VPC, ADR 0001) non serve.
 
 ### 8. Storico, backup e ripristino
 
-- **Storico dell'ETL**: ogni osservazione sta nei pacchetti (bronzo) e ogni invio nei lotti (argento), interrogabili
-  con BigQuery (tabelle esterne). La serie dei prezzi e le versioni dei dati per l'app stanno in Supabase secondo lo
-  schema dell'app.
-- **Cloud Storage**: versioning degli oggetti e soft delete di 7 giorni; contenuti scritti solo se assenti.
-- **Firestore**: database **regionale in `europe-west1`**. La replica sincrona su almeno tre zone e il passaggio
-  automatico a un'altra zona li gestisce Google (disponibilità 99,99%); il multi-regione `eur3` (99,999%) non serve,
-  perché lo stato si ricostruisce. Contro gli errori nostri (cancellazioni, bug):
-  - **ripristino a un istante (PITR) attivo**: documenti rileggibili com'erano fino a 7 giorni prima, a passi di un
-    minuto, e riscrivibili uno per uno;
-  - **backup giornaliero programmato**, il servizio nativo di Firestore, con conservazione da decidere (massimo 14
-    settimane); il ripristino va in un database nuovo dello stesso progetto;
-  - un export in Cloud Storage solo se servirà conservare più a lungo.
-  - Il registro delle run, lo stato della raccolta e `pubblicato` si ricostruiscono comunque: perdere Firestore costa
-    crediti e tempo (la prima run rifà richieste e decisioni), non dati.
-- **Supabase**: i backup sono dell'app. Ciò che l'ETL ha pubblicato si ricostruisce con la modalità «ripubblica» dai
-  pacchetti.
+- **Storico**: in Supabase solo quello deciso sopra. Tutti i valori vecchi restano nei pacchetti, interrogabili con
+  BigQuery (tabelle esterne).
+- **Cloud Storage**: versioning degli oggetti, già attivo. Nessuna cancellazione automatica degli originali.
+- **Firestore**: backup giornaliero programmato, conservato 7 giorni; il ripristino va in un database nuovo dello stesso
+  progetto. Il ripristino al minuto (PITR) per ora non serve: lo stato si ricostruisce, e perderlo costa crediti e tempo,
+  non dati.
+- **Supabase**: una copia al giorno, a cura dell'app. È la copia più importante: deal, utenti e correzioni **non si
+  ricostruiscono**. Va verificato che il piano in uso la comprenda.
 
-| Cosa si perde | RPO | RTO |
+| Cosa si perde | Quanto si perde al massimo | Come si torna indietro |
 |---|---|---|
-| Una zona di `europe-west1` | 0 (replica sincrona) | 0 (passaggio automatico) |
-| Stato su Firestore per un errore nostro | 1 minuto (PITR) | meno di 1 ora |
-| Pacchetti e lotti | 0 per i pacchetti completi | minuti |
-| Dati dell'ETL in Supabase | 0 rispetto all'ultimo pacchetto | ore (ripubblicazione), da misurare su TEST |
+| Dati dell'ETL in Supabase | niente: si ripubblicano dai pacchetti | ore, da misurare su TEST |
+| Dati scritti dalle persone in Supabase | un giorno | ripristino della copia |
+| Stato su Firestore | un giorno | ripristino della copia |
+| Pacchetti e lotti | niente per quelli completi | versione precedente del file |
 
 ### 9. Schema dei componenti
 
@@ -293,10 +332,10 @@ pacchetti) e Cloud Logging.
 | API REST (PostgREST) di una funzione `rpc` | possibile; richiede una chiave o un JWT con ruolo dedicato. Va bene se l'app preferisce non aprire il pooler |
 | **Connessione Postgres con ruolo dedicato che esegue solo `etl.applica_lotto`** (scelta) | transazione per lotto, nessun accesso alle tabelle, regole di proprietà dei campi dentro il database dell'app |
 
-### Coda fra trasformazione e pubblicazione (#22, opzione 3)
+### Coda fra raccolta e pubblicazione (#22, opzione 3)
 
-Non serve una coda dedicata: la pubblicazione legge il pacchetto completo dallo storage. Nella fase 2 può diventare un
-task a parte (`run_key/pubblica`, stessa coda dell'ADR 0001) senza cambiare le porte.
+Una coda serve, ed è già in funzione: la raccolta salva i file e lancia `<flusso>-load` sulla coda `etl-load`, che esegue un
+caricamento alla volta. Scartata la pubblicazione dentro lo stesso task: un errore del database farebbe ripartire tutto.
 
 ## Costi stimati
 
@@ -324,15 +363,15 @@ del via.
   - `StatoPort`: stato della raccolta, `pubblicato`, `lotti`. Adapter: Firestore; in locale, memoria o emulatore.
   - `PubblicazionePort`: `applica_lotto(lotto) -> EsitoLotto`. Adapter: Supabase (ruolo `etl_scrittore`); in locale,
     Supabase CLI o un Postgres con lo schema `etl` e una copia delle tabelle dell'app; nei test, memoria.
-- La facade dei task (ADR 0001) aggiunge `pubblica` dopo raccolta e trasformazione.
+- La facade dei task ha già `<flusso>` e `<flusso>-load` (#57): la pubblicazione prende il posto del caricamento di prova.
+- `DatabasePort`, usata nelle prove, diventa `PubblicazionePort`.
 - Il collettore scrive già il pacchetto quasi in questo formato: mancano `pacchetto.json` e i percorsi per impronta.
 
 ### Sull'infrastruttura
 
-- #45 resta com'è: bucket privato per ambiente in `europe-west1`, versioning, soft delete, cicli di vita (`cache/` 8
-  giorni; `run/*/registri/` in Nearline dopo 30 giorni).
-- #46 cambia: niente Cloud SQL. Diventa «stato su Firestore (collezioni del punto 6), PITR, backup giornaliero e prova di
-  ripristino»; lo storico dei dati per l'app è del lato Supabase.
+- #45 resta com'è: il bucket privato con versioning è già attivo.
+- #46 cambia: niente Cloud SQL. Diventa «pubblicazione verso il Supabase della webapp, backup giornaliero e prova di
+  ripristino».
 - Secret Manager per le credenziali di Supabase (#13).
 - In Supabase (con l'app): schema `etl`, funzione `applica_lotto`, ruolo `etl_scrittore`, migrazioni versionate.
 
@@ -360,6 +399,7 @@ del via.
 |---|---|
 | Lo schema di Supabase non corrisponde al contratto del collettore | mappa dei campi concordata prima di #46; test di contratto con lo schema `etl` |
 | L'ETL sovrascrive una correzione fatta nell'app | regola 4 nella funzione `applica_lotto`; elenco dei campi correggibili concordato con l'app |
+| Il piano di Supabase non comprende le copie | verificarlo prima dei primi dati veri |
 | Firestore non raggiungibile | la run fallisce e Cloud Tasks la ritenta; pacchetti su Cloud Storage; nulla di pubblicato si perde perché `pubblicato` si aggiorna solo dopo la conferma di Supabase; l'app continua a leggere da Supabase |
 | L'emulatore di Firestore scambiato per persistente | in locale l'emulatore non salva nulla per default: solo test |
 | Supabase non raggiungibile | il lotto resta da inviare (stato in `lotti`); Cloud Tasks ritenta; i pacchetti non si perdono |
@@ -384,7 +424,8 @@ Consultate il 2026-12-10.
 
 Non verificati:
 
-- lo schema del Supabase dell'app (non accessibile da qui al 2026-12-11);
+- lo schema del Supabase dell'app: visto l'11 dicembre 2026 come bozza, da rivedere; la mappa dei campi non è ancora fatta;
+- se il piano Supabase in uso comprende le copie giornaliere;
 - il prezzo per GB del traffico in uscita da `europe-west1` verso Internet (il valore citato viene da un esempio del
   listino di Cloud Storage);
 - il costo di Cloud NAT con IP statico, se servirà;

@@ -40,7 +40,7 @@
 <text class="ts" x="149" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">file, pacchetti, lotti</text>
 <rect x="255" y="296" width="166" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
 <text class="th" x="338" y="314" text-anchor="middle" dominant-baseline="central" fill="#085041">Firestore regionale</text>
-<text class="ts" x="338" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">stato · PITR · backup</text>
+<text class="ts" x="338" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">stato · backup</text>
 <rect x="444" y="296" width="166" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
 <text class="th" x="527" y="314" text-anchor="middle" dominant-baseline="central" fill="#085041">Supporto</text>
 <text class="ts" x="527" y="334" text-anchor="middle" dominant-baseline="central" fill="#0F6E56">segreti, analisi, log</text>
