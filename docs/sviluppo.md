@@ -65,6 +65,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `TASKS_INVOKER_SA` | vuoto | Account che firma il token OIDC dei task, impostato da Terraform |
 | `TASKS_TARGET_URL` | vuoto | URL del servizio per i task; se è vuoto si usa l'host della richiesta a `/runs` |
 | `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |
+| `DATABASE_URL` | vuoto | Indirizzo Postgres, password compresa: un secret. Vuoto: database in memoria. Si salva con `tools/save_database_url.py` |
 | `CRAWL4AI_API_KEY` | vuoto | Chiave di crawl4ai: un secret, su GCP arriva da Secret Manager |
 | `LOCK_TTL_MINUTES` | `25` | Scadenza del lucchetto, maggiore del `dispatch_deadline` (20 minuti) |
 

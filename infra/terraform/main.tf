@@ -88,6 +88,19 @@ resource "google_cloud_run_v2_service" "api" {
         value = "/mnt/files"
       }
       env {
+        name  = "PGSSLMODE" # la connessione al database è sempre cifrata
+        value = "require"
+      }
+      env {
+        name = "DATABASE_URL"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.database_url.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
         name = "CRAWL4AI_API_KEY"
         value_source {
           secret_key_ref {
@@ -122,6 +135,7 @@ resource "google_cloud_run_v2_service" "api" {
   depends_on = [
     google_project_service.apis,
     google_secret_manager_secret_iam_member.runtime_reads_crawl4ai_api_key,
+    google_secret_manager_secret_iam_member.runtime_reads_database_url,
     google_storage_bucket_iam_member.runtime_files,
   ]
 }

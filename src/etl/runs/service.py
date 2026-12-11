@@ -79,6 +79,7 @@ class RunService:
         force: bool = False,
         params: dict[str, Any] | None = None,
         target_base_url: str | None = None,
+        chained: bool = False,
     ) -> LaunchResult:
         slot = normalize_slot(slot)
         run_key = make_run_key(flow, slot)
@@ -90,6 +91,7 @@ class RunService:
             status=RunStatus.QUEUED,
             queued_at=now,
             forced=force,
+            chained=chained,
             params=params or {},
         )
         log = {"run_key": run_key, "flow": flow}
@@ -100,7 +102,9 @@ class RunService:
             )
             return LaunchResult(run_key, enqueued=False)
 
-        payload = TaskPayload(run_key=run_key, flow=flow, forced=force, params=record.params)
+        payload = TaskPayload(
+            run_key=run_key, flow=flow, tipo=flow, forced=force, params=record.params
+        )
         try:
             self.queue.enqueue(payload, target_base_url)
         except Exception as exc:
@@ -110,7 +114,7 @@ class RunService:
         logger.info("Run in coda", extra={**log, "event": "run.queued", "forced": force})
         return LaunchResult(run_key, enqueued=True)
 
-    def execute(self, payload: TaskPayload) -> ExecResult:
+    def execute(self, payload: TaskPayload, target_base_url: str | None = None) -> ExecResult:
         run_key, now = payload.run_key, self.clock()
         log: dict[str, Any] = {"run_key": run_key, "flow": payload.flow, "task_type": payload.tipo}
         record = self.ledger.get(run_key)
@@ -121,10 +125,12 @@ class RunService:
             )
             return ExecResult(run_key, "duplicate")
 
-        # Le run forzate aspettano dall'accodamento, le altre dallo slot programmato.
+        # Le run forzate aspettano dall'accodamento, le altre dallo slot programmato. Quelle
+        # lanciate da un'altra run non si saltano: il lavoro a monte è già stato fatto.
         waited_from = record.queued_at if record.forced else record.slot
         if (
-            record.status in (RunStatus.QUEUED, RunStatus.FAILED)
+            not record.chained
+            and record.status in (RunStatus.QUEUED, RunStatus.FAILED)
             and now - waited_from > self.max_wait
         ):
             if self.ledger.skip(run_key, now, "max_wait"):
@@ -152,15 +158,31 @@ class RunService:
             return ExecResult(run_key, "duplicate")
 
         with log_context(**log):
-            return self._run(payload, claimed.attempts, correlation_id)
+            return self._run(payload, claimed, correlation_id, target_base_url)
 
-    def _run(self, payload: TaskPayload, attempt: int, correlation_id: str) -> ExecResult:
+    def _run(
+        self,
+        payload: TaskPayload,
+        record: RunRecord,
+        correlation_id: str,
+        target_base_url: str | None,
+    ) -> ExecResult:
         """Esegue la run col lucchetto preso: ogni riga di log riporta il contesto della run."""
         run_key = payload.run_key
-        logger.info("Run avviata", extra={"event": "run.started", "attempt": attempt})
+        logger.info("Run avviata", extra={"event": "run.started", "attempt": record.attempts})
         start = time.perf_counter()
         try:
-            self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
+            next_flow = self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
+            if next_flow:
+                # dentro il try: se il lancio fallisce, questa run fallisce e si ritenta
+                self.launch(
+                    next_flow,
+                    record.slot,
+                    force=payload.forced,
+                    params=payload.params,
+                    target_base_url=target_base_url,
+                    chained=True,
+                )
         except Exception as exc:
             self.ledger.fail(run_key, correlation_id, self.clock(), str(exc))
             logger.exception(
