@@ -58,9 +58,9 @@ resource "google_monitoring_dashboard" "costi" {
     modelli_30d      = jsonencode("sort_desc(round(sum by (model_user_id, type) (${replace(local.eur_gemini, "FINESTRA", "30d")}), 0.001))")
     token            = jsonencode("sum by (model_user_id, type) (increase(${local.token}}[$${__interval}]))")
     senza_prezzo     = jsonencode("sum(increase(${local.token},model_user_id!~\"${join("|", keys(local.prezzi_gemini))}\"}[30d])) or vector(0)")
-    run_gratis       = jsonencode("${local.secondi_run} / 1800 or vector(0)")
-    letture_gratis   = jsonencode("sum(increase(firestore_googleapis_com:document_read_ops_count{database_id=\"(default)\"}[24h])) / 50000 * 100 or vector(0)")
-    scritture_gratis = jsonencode("sum(increase(firestore_googleapis_com:document_write_ops_count{database_id=\"(default)\"}[24h])) / 20000 * 100 or vector(0)")
+    run_gratis       = jsonencode("round(${local.secondi_run} / 1800, 0.01) or vector(0)")
+    letture_gratis   = jsonencode("round(sum(increase(firestore_googleapis_com:document_read_ops_count{database_id=\"(default)\"}[24h])) / 50000 * 100, 0.01) or vector(0)")
+    scritture_gratis = jsonencode("round(sum(increase(firestore_googleapis_com:document_write_ops_count{database_id=\"(default)\"}[24h])) / 20000 * 100, 0.01) or vector(0)")
     project_id       = var.project_id
   })
 }
