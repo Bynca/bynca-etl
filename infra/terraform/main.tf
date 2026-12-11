@@ -201,6 +201,26 @@ resource "google_cloud_tasks_queue" "etl_main" {
   depends_on = [google_project_service.apis]
 }
 
+# Il caricamento nel database parte quando finisce la raccolta, con la sua coda (#53):
+# se il database non risponde si ritenta solo lui.
+resource "google_cloud_tasks_queue" "etl_load" {
+  name     = "etl-load"
+  location = var.region
+
+  rate_limits {
+    max_concurrent_dispatches = 1
+  }
+
+  retry_config {
+    max_attempts  = 3
+    min_backoff   = "60s"
+    max_backoff   = "300s"
+    max_doublings = 2
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
 # Firma il token OIDC con cui Cloud Tasks chiama POST /tasks/{tipo}.
 resource "google_service_account" "tasks_invoker" {
   account_id   = "egm-mini-etl-tasks"
