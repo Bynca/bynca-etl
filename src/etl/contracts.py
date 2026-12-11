@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,8 @@ class JobCreateRequest(BaseModel):
     perimeter: str = Field(default="egm-sample", min_length=1)
     tickers: list[str] = Field(default_factory=lambda: ["EGM1", "EGM2", "EGM3"])
     simulate_transient_error: bool = False
+    simulate_load_error: bool = False  # letto dal caricamento (#53)
+    argomenti: list[Literal["prezzi", "comunicati", "societa"]] = ["prezzi", "comunicati"]
 
 
 class ExtractCommand(BaseModel):
@@ -53,6 +56,27 @@ class TransformedRecord(BaseModel):
     normalized_title: str
     is_price_sensitive: bool
     source: str
+
+
+class Price(BaseModel):
+    ticker: str
+    slot: datetime
+    price: Decimal
+
+
+class Company(BaseModel):
+    ticker: str
+    capital: Decimal
+
+
+class Collected(BaseModel):
+    """Quello che la raccolta lascia nell'archivio e il caricamento scrive nel database (#53)."""
+
+    run_key: str
+    slot: datetime
+    announcements: list[TransformedRecord] = []
+    prices: list[Price] = []
+    companies: list[Company] = []
 
 
 class LoadCommand(BaseModel):

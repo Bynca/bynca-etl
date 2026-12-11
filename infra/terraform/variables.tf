@@ -26,12 +26,6 @@ variable "image_url" {
   description = "URI completo immagine Docker su Artifact Registry"
 }
 
-variable "schedule_cron" {
-  type        = string
-  default     = "*/15 * * * *"
-  description = "Espressione cron per Cloud Scheduler"
-}
-
 variable "alert_email" {
   type        = string
   sensitive   = true

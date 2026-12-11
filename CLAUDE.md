@@ -19,6 +19,9 @@ Pipeline ETL asincrona in Python 3.12 con FastAPI su Cloud Run (`europe-west1`),
 - Alert e metriche dai log dipendono dai nomi degli eventi: se cambi un evento `run.*`, aggiorna `infra/terraform/monitoring.tf` e il runbook.
 - Eventi `run.*` come da ADR 0004: `run.skipped` solo per run davvero `skipped` in Firestore, i duplicati sono `run.duplicate` con `reason`.
 
+## Orari
+- Si salva in UTC; giorno e ora italiani solo con `etl.orario.ora_italiana`. Mai `.date()` su un orario UTC.
+
 ## Secret
 - Secret dell'app in Secret Manager (`infra/terraform/secrets.tf`, solo la cassaforte vuota); il valore lo carica la persona. Mai in codice, log, stato Terraform o chat. Dove va cosa: `docs/sviluppo.md`.
 

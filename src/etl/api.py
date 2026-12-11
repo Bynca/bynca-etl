@@ -8,6 +8,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from etl.adapters.database_memory import DatabaseMemory
 from etl.adapters.ledger_memory import RunLedgerMemory
 from etl.adapters.queue_memory import InMemoryQueue
 from etl.adapters.queue_redis import QueueRedis
@@ -16,6 +17,7 @@ from etl.adapters.taskqueue_memory import InMemoryTaskQueue
 from etl.config import get_settings
 from etl.contracts import ExtractCommand, JobCreateRequest, JobStatus
 from etl.logging import TRACE_FIELD, configure_logging, log_context, trace_field
+from etl.ports import DatabasePort
 from etl.runs.facade import TaskFacade
 from etl.runs.models import TaskPayload
 from etl.runs.service import RunService
@@ -41,7 +43,16 @@ def _build_queue() -> QueueRedis | InMemoryQueue:
     return InMemoryQueue()
 
 
-def _build_run_service(store: StoreSQLite) -> RunService:
+def _build_database() -> DatabasePort:
+    url = settings.database_url.get_secret_value()
+    if not url:
+        return DatabaseMemory()
+    from etl.adapters.database_postgres import DatabasePostgres
+
+    return DatabasePostgres(url)
+
+
+def _build_run_service() -> RunService:
     if settings.run_ledger_backend.lower() == "firestore":
         from etl.adapters.ledger_firestore import RunLedgerFirestore
 
@@ -61,7 +72,12 @@ def _build_run_service(store: StoreSQLite) -> RunService:
     service = RunService(
         ledger,
         queue,
-        TaskFacade(store, max_retries=settings.max_retries),
+        TaskFacade(
+            settings.files_dir,
+            _build_database(),
+            max_retries=settings.max_retries,
+            flows=[f.strip() for f in settings.flows.split(",") if f.strip()],
+        ),
         max_wait=timedelta(minutes=settings.max_wait_minutes),
         lock_ttl=timedelta(minutes=settings.lock_ttl_minutes),
     )
@@ -76,7 +92,7 @@ def _init_state(app_instance: FastAPI) -> None:
     if not hasattr(app_instance.state, "store"):
         app_instance.state.store = StoreSQLite(settings.sqlite_path)
     if not hasattr(app_instance.state, "run_service"):
-        app_instance.state.run_service = _build_run_service(app_instance.state.store)
+        app_instance.state.run_service = _build_run_service()
 
 
 _init_state(app)
@@ -143,6 +159,11 @@ class RunRequest(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+def _target(request: Request) -> str:
+    """Indirizzo a cui Cloud Tasks consegna i task: questo stesso servizio."""
+    return settings.tasks_target_url or f"https://{request.headers.get('host', '')}"
+
+
 @app.post("/runs", status_code=status.HTTP_202_ACCEPTED)
 def create_run(
     req: RunRequest,
@@ -162,8 +183,10 @@ def create_run(
     if slot is None or slot.tzinfo is None:
         raise HTTPException(422, "slot mancante o senza fuso orario")
 
-    target = settings.tasks_target_url or f"https://{request.headers.get('host', '')}"
-    result = service.launch(req.flow, slot, req.force, req.params, target_base_url=target)
+    if not service.supports(req.flow):
+        raise HTTPException(422, f"Flusso sconosciuto: {req.flow}")
+
+    result = service.launch(req.flow, slot, req.force, req.params, _target(request))
     record = service.ledger.get(result.run_key)
     return {
         "run_key": result.run_key,
@@ -176,9 +199,9 @@ def create_run(
 def run_task(tipo: str, payload: TaskPayload, request: Request) -> JSONResponse:
     _init_state(request.app)
     service: RunService = request.app.state.run_service
-    if payload.tipo != tipo or not service.facade.supports(tipo):
+    if payload.tipo != tipo or not service.supports(tipo):
         raise HTTPException(404, f"Tipo di task sconosciuto: {tipo}")
-    result = service.execute(payload)
+    result = service.execute(payload, _target(request))
     body = {"run_key": result.run_key, "outcome": result.outcome, "error": result.error}
     # 500 sui fallimenti: Cloud Tasks ritenta secondo la configurazione della coda.
     code = 500 if result.outcome == "failed" else 200
