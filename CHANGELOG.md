@@ -16,6 +16,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
 
 **Osservabilità**
+- Dashboard dei costi: spesa stimata in euro, per voce e per modello Gemini (#62).
 - Dashboard `EGM Mini ETL`: numeri delle ultime 24 ore, grafici e tabelle per run, problemi con la causa (#5).
 - Sette alert via email, ognuno con il link al runbook (#4).
 - Log con `run_key` e `correlation_id` su ogni riga della run, collegati alla richiesta; errori raggruppati in Error Reporting (#3, #20).
@@ -23,6 +24,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 
 **Infrastruttura e rilascio**
 - Sicurezza: GitHub blocca i push con un secret, Dependabot propone gli aggiornamenti ogni settimana, il container non gira più come amministratore, librerie aggiornate (#44).
+- Pronti per il crawler i modelli Gemini e un database Firestore per la cache delle risposte; come collegarsi è in `docs/sviluppo.md` (#60).
 - Le chiavi dell'app stanno in Secret Manager, a partire da quella di crawl4ai; la procedura è in `docs/sviluppo.md` (#13).
 - `terraform apply` automatico dopo il merge, con il piano come commento sulla PR e un controllo settimanale delle modifiche fatte a mano; se il piano cancella risorse la pipeline si ferma (#21).
 - Deploy automatico su TEST dopo ogni merge, con una prova finale: il servizio risponde e una run vera finisce bene (#10).

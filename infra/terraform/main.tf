@@ -8,6 +8,8 @@ resource "google_project_service" "apis" {
     "firestore.googleapis.com",
     "clouderrorreporting.googleapis.com",
     "secretmanager.googleapis.com",
+    "aiplatform.googleapis.com",
+    "generativelanguage.googleapis.com",
   ])
 
   service            = each.key
@@ -94,6 +96,13 @@ resource "google_cloud_run_v2_service" "api" {
       env {
         name  = "PGSSLMODE" # la connessione al database è sempre cifrata
         value = "require"
+      }
+      dynamic "env" {
+        for_each = local.env_modelli
+        content {
+          name  = env.key
+          value = env.value
+        }
       }
       env {
         name = "DATABASE_URL"
@@ -220,7 +229,7 @@ resource "google_cloud_run_v2_service_iam_member" "tasks_invoker" {
 }
 
 resource "google_project_iam_member" "runtime_roles" {
-  for_each = toset(["roles/cloudtasks.enqueuer", "roles/datastore.user"])
+  for_each = toset(["roles/cloudtasks.enqueuer", "roles/datastore.user", "roles/aiplatform.user"])
 
   project = var.project_id
   role    = each.key
