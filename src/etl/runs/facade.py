@@ -2,6 +2,7 @@
 
 import logging
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,8 @@ from etl.ports import DatabasePort
 
 logger = logging.getLogger("etl.runs.facade")
 
+LOAD = "-load"  # il caricamento di un flusso si chiama <flusso>-load
+
 # PDF valido e vuoto: serve solo a provare che l'archivio conserva file binari.
 EMPTY_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 
@@ -21,15 +24,24 @@ class UnknownTaskType(LookupError):
 
 
 class TaskFacade:
-    """`main` raccoglie e salva nell'archivio; `load` carica dall'archivio al database (#53)."""
+    """Un flusso raccoglie e salva nell'archivio; `<flusso>-load` carica nel database (#53, #57).
 
-    def __init__(self, files_dir: str | Path, database: DatabasePort, max_retries: int = 3) -> None:
+    `main` c'è sempre: è la prova finale dei rilasci. Gli altri li dà la configurazione.
+    """
+
+    def __init__(
+        self,
+        files_dir: str | Path,
+        database: DatabasePort,
+        max_retries: int = 3,
+        flows: Iterable[str] = (),
+    ) -> None:
         self.files_dir, self.database = Path(files_dir), database
         self.max_retries = max_retries
-        self._handlers = {"main": self._main, "load": self._load}
+        self._flows = {"main", *flows}
 
     def supports(self, tipo: str) -> bool:
-        return tipo in self._handlers
+        return tipo.removesuffix(LOAD) in self._flows
 
     def run(
         self, tipo: str, run_key: str, correlation_id: str, params: dict[str, Any]
@@ -37,7 +49,10 @@ class TaskFacade:
         """Esegue il task. Restituisce il flusso da lanciare dopo, se c'è."""
         if not self.supports(tipo):
             raise UnknownTaskType(tipo)
-        return self._handlers[tipo](run_key, params)
+        if tipo.endswith(LOAD):
+            return self._load(run_key, params)
+        self._collect(run_key, params)
+        return tipo + LOAD
 
     def _folder(self, run_key: str) -> Path:
         # la run_key diventa una cartella: solo i caratteri previsti, niente "/" o ".."
@@ -45,14 +60,14 @@ class TaskFacade:
             raise ValueError(f"run_key non valida: {run_key}")
         return self.files_dir / "prova" / run_key
 
-    def _main(self, run_key: str, params: dict[str, Any]) -> str:
+    def _collect(self, run_key: str, params: dict[str, Any]) -> None:
         req = JobCreateRequest(**params)
         folder = self._folder(run_key)
         data_file = folder / "dati.json"
         if data_file.exists():
             # raccogliere costa (crediti del crawler): se i file ci sono già non si rifà
             logger.info("Raccolta già fatta: riuso i file", extra={"stage": "extract"})
-            return "load"
+            return
 
         cmd = ExtractCommand(
             job_id=run_key,
@@ -63,7 +78,7 @@ class TaskFacade:
         )
         while True:
             try:
-                data = collect(run_key, cmd)
+                data = collect(run_key, cmd, req.argomenti)
                 break
             except TransientExtractError as exc:
                 if cmd.attempt >= self.max_retries:
@@ -89,13 +104,12 @@ class TaskFacade:
             "Raccolta salvata nell'archivio",
             extra={
                 "stage": "transform",
-                "records_count": len(data.announcements) + len(data.prices),
+                "records_count": len(data.announcements) + len(data.prices) + len(data.companies),
             },
         )
-        return "load"
 
     def _load(self, run_key: str, params: dict[str, Any]) -> None:
-        folder = self._folder(run_key.replace("load@", "main@", 1))
+        folder = self._folder(run_key.replace(f"{LOAD}@", "@", 1))
         data = Collected.model_validate_json((folder / "dati.json").read_text())
         if params.get("simulate_load_error"):
             # fallisce solo la prima volta, come un database che poi torna su

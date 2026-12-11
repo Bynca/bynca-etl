@@ -1,7 +1,7 @@
 from google.cloud import firestore
 
 from etl.runs.ledger import Transition, TransitionLedger
-from etl.runs.models import RunRecord
+from etl.runs.models import RunRecord, RunStatus
 
 
 class RunLedgerFirestore(TransitionLedger):
@@ -17,6 +17,11 @@ class RunLedgerFirestore(TransitionLedger):
 
     def get(self, run_key: str) -> RunRecord | None:
         return self._to_record(self._collection.document(run_key).get())
+
+    def unfinished(self) -> list[RunRecord]:
+        states = [RunStatus.RUNNING.value, RunStatus.FAILED.value]
+        query = self._collection.where(filter=firestore.FieldFilter("status", "in", states))
+        return [RunRecord.model_validate(snap.to_dict()) for snap in query.stream()]
 
     def _transact(self, run_key: str, fn: Transition):
         ref = self._collection.document(run_key)

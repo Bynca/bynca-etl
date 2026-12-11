@@ -10,7 +10,11 @@
 terraform -chdir=infra/terraform output dashboard_url
 ```
 
-**Va tutto bene se** nella tabella "Problemi" non c'è nessuna ❌ e non ci sono alert aperti.
+**Va tutto bene se** nella tabella "I flussi sorvegliati" sono tutti ✅ e non ci sono alert aperti.
+
+**Per guardare un flusso solo**, sceglilo nel menu **flusso**, in alto. Vale per numeri, tabelle e grafici delle run; non per Scheduler, richieste e log, che restano complessivi.
+
+Nella tabella "Problemi":
 
 - ✅ **risolta da sola:** c'è stato un guasto, ma un ritentativo è riuscito. Non serve fare niente.
 - ❌ **da guardare:** nessun ritentativo è ancora riuscito. Il motivo è scritto accanto; cosa fare è nel [runbook](runbook.md).
@@ -18,6 +22,7 @@ terraform -chdir=infra/terraform output dashboard_url
 | Riga | Cosa mostra |
 |---|---|
 | Numeri delle ultime 24 ore | Run riuscite, tentativi falliti, run saltate, durata p95, task in coda |
+| I flussi sorvegliati | Uno per riga: orario, stato, ultima run, ultimo caricamento |
 | Run | Run per esito e tabella "Ultime run": ora, flusso, esito, durata, `run_key` |
 | Durata | Media e p95, e tabella "Run più lente" |
 | Problemi | Una riga per guasto, con il motivo e se si è risolto da solo, e alert aperti |
@@ -84,9 +89,9 @@ Sostituisci `<PROJECT_ID>`.
 
 | Cosa | Dove nella console |
 |---|---|
-| Esecuzioni dello Scheduler ed esito | Cloud Scheduler → `egm-mini-etl-schedule` → Log |
+| Esecuzioni dello Scheduler ed esito | Cloud Scheduler → job `etl-*` → Log |
 | Storico delle run: stato, tentativi, errori | Firestore → database `(default)` → collezione `runs` |
-| Task in attesa e tentativi | Cloud Tasks → `europe-west1` → `etl-main` |
+| Task in attesa e tentativi | Cloud Tasks → `europe-west1` → code `etl-*` |
 | Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
 | Eventi delle run | Esplora log, query `resource.type="cloud_run_revision"` e `jsonPayload.event:*` |
 | Errori raggruppati con lo stack trace | Error Reporting |

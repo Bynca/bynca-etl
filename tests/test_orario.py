@@ -38,6 +38,6 @@ def test_an_instant_without_timezone_is_refused():
 def test_an_announcement_after_midnight_belongs_to_the_italian_day():
     key = "main@2026-12-10T23:00:00+00:00"  # in Italia è mezzanotte dell'11
     cmd = ExtractCommand(job_id=key, idempotency_key=key, perimeter="p", tickers=["EGM1"])
-    new = [a for a in collect(key, cmd).announcements if a.source == "prova"]
+    new = [a for a in collect(key, cmd, ["comunicati"]).announcements if a.source == "prova"]
     assert [str(a.published_at) for a in new] == ["2026-12-11"]
     assert new[0].normalized_title == "comunicato delle 00:00"

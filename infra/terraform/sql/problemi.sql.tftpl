@@ -23,4 +23,6 @@ problemi AS (
     AND NOT (IFNULL(http, 0) = 403 OR (IFNULL(http, 0) = 500 AND CONTAINS_SUBSTR(url, '/tasks/')))
 )
 SELECT FORMAT_TIMESTAMP('%d/%m %H:%M', guasto, 'Europe/Rome') AS ora, stato, flusso, motivo, falliti AS tentativi_falliti, run_key
-FROM problemi ORDER BY guasto DESC LIMIT 100
+FROM problemi
+WHERE IF(@flusso = '*', TRUE, REGEXP_REPLACE(IFNULL(flusso, ''), '-load$', '') = @flusso)
+ORDER BY guasto DESC LIMIT 100
