@@ -54,18 +54,6 @@ resource "google_cloud_run_v2_service" "api" {
         value = "INFO"
       }
       env {
-        name  = "QUEUE_BACKEND"
-        value = "memory"
-      }
-      env {
-        name  = "STORE_BACKEND"
-        value = "sqlite"
-      }
-      env {
-        name  = "SQLITE_PATH"
-        value = "/tmp/egm_mini_etl.db"
-      }
-      env {
         name  = "RUN_LEDGER_BACKEND"
         value = "firestore"
       }

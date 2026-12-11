@@ -7,11 +7,7 @@ class Settings(BaseSettings):
 
     app_env: str = "local"
     log_level: str = "INFO"
-    queue_backend: str = "memory"
-    store_backend: str = "sqlite"
-    sqlite_path: str = "./data/egm_mini_etl.db"
     files_dir: str = "./data/files"  # archivio dei file del crawler (#45); su GCP è il bucket
-    redis_url: str = "redis://localhost:6379/0"
     max_retries: int = 3
 
     # Run serializzate (ADR 0001). In locale: registro in memoria e task eseguiti subito.

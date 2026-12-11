@@ -77,7 +77,7 @@ tentate) e lo **stato di ogni campo** (`trovato`, `cercato_non_trovato`, `non_ce
 
 - Uno storage e un database su GCP, una cache solo se serve; regione unica `europe-west1` (ADR 0001).
 - Costo il più vicino possibile a zero quando il sistema è fermo; ogni costo fisso chiede il via esplicito.
-- Test e `docker compose up` in locale senza GCP né Supabase di produzione.
+- Test e avvio in locale senza GCP né Supabase di produzione.
 - Regola di prodotto: l'archivio tiene tutto; nel Post-IPO il dato è automatico, nel Pre-IPO il sistema propone e
   l'EGA decide (decisione del 2026-12-04).
 - Dati di mercato con licenza (EMDA): registro di chi vede cosa per 5 anni (FO-30), che sta dal lato dell'app.

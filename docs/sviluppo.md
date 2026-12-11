@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-**Prerequisiti:** [uv](https://docs.astral.sh/uv/), e Docker solo per il flusso completo con Redis.
+**Prerequisiti:** [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/Bynca/bynca-etl.git && cd bynca-etl
@@ -12,7 +12,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest -v
 ```
 
-## API da sola, con la coda in memoria
+## Avvio in locale
 
 ```bash
 uv run uvicorn etl.api:app --app-dir src --reload
@@ -31,20 +31,6 @@ Ripetendo la stessa richiesta ottieni `"enqueued": false`: è lo stesso slot, qu
 
 **Lanci manuali su GCP:** usa `POST /runs` con `slot` o `force`. "Forza esecuzione" dello Scheduler (`gcloud scheduler jobs run`) va bene per una prova: la run prende l'ora attuale come slot e non occupa lo slot programmato successivo.
 
-## Flusso completo con Redis e i tre worker
-
-Se `docker compose` non esiste sul tuo sistema, usa `docker-compose`, con il trattino: i comandi sono gli stessi.
-
-```bash
-docker compose up --build
-curl -s -X POST localhost:8000/jobs -H 'content-type: application/json' -d '{}'
-# risposta: {"job_id": "<id>", "status": "queued"}
-curl -s localhost:8000/jobs/<id>    # dopo qualche secondo: "completed"
-docker compose down
-```
-
-Per simulare un errore transitorio, nel corpo della richiesta metti `{"simulate_transient_error": true}`.
-
 ## Configurazione
 
 Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud Run dalla definizione del servizio in Terraform.
@@ -53,11 +39,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 |---|---|---|
 | `APP_ENV` | `local` | Nome dell'ambiente, compare in `/health` |
 | `LOG_LEVEL` | `INFO` | Livello dei log JSON |
-| `QUEUE_BACKEND` | `memory` | `memory` oppure `redis` |
-| `STORE_BACKEND` | `sqlite` | Unico valore oggi |
-| `SQLITE_PATH` | `./data/egm_mini_etl.db` | File SQLite |
 | `FILES_DIR` | `./data/files` | Archivio dei file del crawler (PDF, Markdown, JSON). Su GCP è `/mnt/files`, cioè il bucket `<PROJECT_ID>-files` |
-| `REDIS_URL` | `redis://localhost:6379/0` | Solo con `QUEUE_BACKEND=redis` |
 | `MAX_RETRIES` | `3` | Tentativi di `extract` sugli errori transitori |
 | `RUN_LEDGER_BACKEND` | `memory` | Registro delle run: `memory` oppure `firestore` (su GCP) |
 | `TASK_QUEUE_BACKEND` | `inline` | `inline` esegue il task subito; `cloudtasks` lo crea su Cloud Tasks (su GCP) |

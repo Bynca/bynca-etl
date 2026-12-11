@@ -9,7 +9,6 @@ dependencies = [
     "uvicorn>=0.32.0",
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",
-    "redis>=8.2.0",
     "google-cloud-tasks>=2.16",
     "google-cloud-firestore>=2.19",
     "psycopg[binary]>=3.2",
