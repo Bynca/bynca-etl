@@ -7,19 +7,21 @@ from decimal import Decimal
 from etl.contracts import Collected, ExtractCommand, Price, RawItem
 from etl.domain.extract import extract_items
 from etl.domain.transform import transform_items
+from etl.orario import ora_italiana
 
 
 def collect(run_key: str, cmd: ExtractCommand) -> Collected:
     """Comunicati quasi sempre già visti, uno nuovo a ogni ora piena, e un prezzo per ticker."""
     slot = datetime.fromisoformat(run_key.split("@", 1)[1])
+    qui = ora_italiana(slot)  # il giorno di un comunicato è quello italiano
     items = extract_items(cmd)
     if slot.minute == 0 and cmd.tickers:
         items.append(
             RawItem(
                 source="prova",
                 ticker=cmd.tickers[0],
-                published_at=slot.date(),
-                raw_title=f"Comunicato delle {slot:%H:%M}",
+                published_at=qui.date(),
+                raw_title=f"Comunicato delle {qui:%H:%M}",
                 raw_code="1.1",
             )
         )

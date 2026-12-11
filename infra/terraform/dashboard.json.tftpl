@@ -10,7 +10,7 @@
           "text": {
             "format": "MARKDOWN",
             "style": {},
-            "content": "In alto i numeri delle **ultime 24 ore**: se *Run fallite*, *Run saltate* e *Task in coda* sono a 0 e non ci sono *Alert aperti*, va tutto bene. Per seguire una run: Esplora log con `jsonPayload.run_key=\"<run_key>\"`. Cosa fare con un alert: [runbook](${runbook_url}#runbook)."
+            "content": "**Va tutto bene se** in *Problemi* non c'è nessuna ❌ e non ci sono *Alert aperti*. Una ✅ è un guasto che il sistema ha risolto da solo: non serve fare niente. Le ore sono italiane; la `run_key` è in UTC. Cosa fare con un alert: [runbook](${runbook_url}#runbook)."
           }
         }
       },
@@ -33,7 +33,7 @@
         "width": 10,
         "height": 6,
         "widget": {
-          "title": "Run fallite (24 h)",
+          "title": "Tentativi falliti (24 h)",
           "scorecard": {
             "timeSeriesQuery": {
               "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",esito=\"failed\"}[24h])) or vector(0))"
@@ -41,7 +41,7 @@
             "thresholds": [
               {
                 "value": 0.5,
-                "color": "RED",
+                "color": "YELLOW",
                 "direction": "ABOVE"
               }
             ]
@@ -153,7 +153,7 @@
               {
                 "timeSeriesQuery": {
                   "opsAnalyticsQuery": {
-                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.run_key) AS run_key, REPLACE(JSON_VALUE(json_payload.event), 'run.', '') AS esito, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms, JSON_VALUE(json_payload.error_type) AS errore FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) IN ('run.completed', 'run.failed', 'run.skipped') ORDER BY timestamp DESC LIMIT 100"
+                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.flow) AS flusso, REPLACE(JSON_VALUE(json_payload.event), 'run.', '') AS esito, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms, JSON_VALUE(json_payload.run_key) AS run_key FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) IN ('run.completed', 'run.failed', 'run.skipped') ORDER BY timestamp DESC LIMIT 100"
                   }
                 }
               }
@@ -216,13 +216,13 @@
         "width": 32,
         "height": 12,
         "widget": {
-          "title": "Problemi e causa (vuota = nessun problema)",
+          "title": "Problemi (vuota = nessun problema)",
           "timeSeriesTable": {
             "dataSets": [
               {
                 "timeSeriesQuery": {
                   "opsAnalyticsQuery": {
-                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, severity AS livello, COALESCE(JSON_VALUE(json_payload.error_type), JSON_VALUE(json_payload.reason), CONCAT('HTTP ', CAST(http_request.status AS STRING))) AS causa, COALESCE(JSON_VALUE(json_payload.message), http_request.request_url, text_payload) AS messaggio, JSON_VALUE(json_payload.run_key) AS run_key FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND severity IN ('WARNING', 'ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY') ORDER BY timestamp DESC LIMIT 100"
+                    "sql": ${problemi_sql}
                   }
                 }
               }
