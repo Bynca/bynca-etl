@@ -52,6 +52,8 @@ flowchart LR
 
 **Prova in corso (#53):** i dati sono simulati (`src/etl/domain/simulation.py`) e le tabelle provvisorie (`db/prova.sql`). Le scelte definitive vanno nell'ADR 0005 (#22).
 
+**Schema `etl` (ADR 0005, #69):** nel Supabase di laboratorio l'ETL scriverà solo con `etl.applica_lotto(lotto)`, che applica le regole dell'ADR in una transazione, con il ruolo `etl_scrittore` che non vede le tabelle. Si crea a mano nell'SQL Editor con `db/etl.sql` e si prova con `db/etl_verifica.sql`, che non lascia tracce. La tabella di destinazione `prova.societa_oggi` fa le veci di una tabella della webapp.
+
 **Idempotenza della load:** ogni riga ha una chiave naturale e una già presente non si riscrive. Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
 
 **Resta per `docker compose`:** `POST /jobs`, `GET /jobs/{job_id}` e i tre worker su Redis (flusso storico).

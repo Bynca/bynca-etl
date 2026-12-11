@@ -12,6 +12,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Run in serie su Cloud Tasks e registrate su Firestore: lo stesso slot non parte due volte, `force` rilancia una run chiusa (#2).
 
 **Dati**
+- Schema `etl` per il Supabase di laboratorio: l'ETL potrà scrivere solo con una funzione che scarta i doppioni, non torna indietro nel tempo, non cancella e non tocca le correzioni a mano (#69).
 - Prova: la raccolta salva i file nell'archivio e lancia il caricamento, che scrive su Postgres. Se il database non risponde si ritenta solo il caricamento. Dati simulati (#53).
 - Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
 
