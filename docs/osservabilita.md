@@ -91,6 +91,7 @@ Sostituisci `<PROJECT_ID>`.
 |---|---|
 | Esecuzioni dello Scheduler ed esito | Cloud Scheduler → job `etl-*` → Log |
 | Storico delle run: stato, tentativi, errori | Firestore → database `(default)` → collezione `runs` |
+| Cache delle risposte dei modelli | Firestore → database `crawler` |
 | Task in attesa e tentativi | Cloud Tasks → `europe-west1` → code `etl-*` |
 | Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
 | Eventi delle run | Esplora log, query `resource.type="cloud_run_revision"` e `jsonPayload.event:*` |
