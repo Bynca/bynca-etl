@@ -10,6 +10,7 @@ resource "google_project_service" "apis" {
     "secretmanager.googleapis.com",
     "aiplatform.googleapis.com",
     "generativelanguage.googleapis.com",
+    "bigquery.googleapis.com", # dataset collegato della cronistoria (#71)
   ])
 
   service            = each.key

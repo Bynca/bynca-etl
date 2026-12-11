@@ -266,7 +266,8 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
 # altrimenti ogni plan mostra una modifica: dopo ogni cambio, `terraform plan` deve dire "No changes".
 
 locals {
-  log_view = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
+  log_view         = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
+  cronistoria_view = "${var.project_id}.${var.region}.${google_logging_project_bucket_config.cronistoria.bucket_id}._AllLogs"
 
   # i flussi dell'orario, più la prova che parte a ogni rilascio
   flussi_in_dashboard = concat(
@@ -276,7 +277,7 @@ locals {
 }
 
 resource "google_monitoring_dashboard" "etl" {
-  depends_on = [google_logging_project_bucket_config.default]
+  depends_on = [google_logging_project_bucket_config.default, google_logging_project_bucket_config.cronistoria]
 
   dashboard_json = templatefile("${path.module}/dashboard.json.tftpl", {
     service     = var.service_name
@@ -284,11 +285,12 @@ resource "google_monitoring_dashboard" "etl" {
     nomi_flussi = jsonencode(local.flussi_in_dashboard[*].nome)
     scheduler   = "logging.googleapis.com/user/${google_logging_metric.scheduler_attempts.name}"
     # In PromQL la metrica dai log "etl/x" si chiama logging_googleapis_com:user_etl_x.
-    prom_runs     = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
-    prom_duration = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
-    log_view      = local.log_view
-    problemi_sql  = jsonencode(chomp(templatefile("${path.module}/sql/problemi.sql.tftpl", { log_view = local.log_view })))
-    flussi_sql    = jsonencode(chomp(templatefile("${path.module}/sql/flussi.sql.tftpl", { log_view = local.log_view, flussi = local.flussi_in_dashboard })))
+    prom_runs       = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
+    prom_duration   = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
+    log_view        = local.log_view
+    problemi_sql    = jsonencode(chomp(templatefile("${path.module}/sql/problemi.sql.tftpl", { log_view = local.log_view })))
+    flussi_sql      = jsonencode(chomp(templatefile("${path.module}/sql/flussi.sql.tftpl", { log_view = local.log_view, flussi = local.flussi_in_dashboard })))
+    cronistoria_sql = jsonencode(chomp(templatefile("${path.module}/sql/cronistoria.sql.tftpl", { log_view = local.cronistoria_view })))
   })
 }
 

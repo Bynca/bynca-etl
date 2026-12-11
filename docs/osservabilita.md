@@ -95,6 +95,36 @@ jsonPayload.event="run.duplicate"
 
 Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Firestore → collezione `runs`.
 
+## Cronistoria delle run
+
+Firestore tiene **l'ultimo stato** di ogni run e decide (una run per orario, lucchetto, recupero). La **storia** di ogni run e di ogni tentativo sta nel bucket di log `cronistoria-run`: gli eventi `run.*`, tenuti 10 anni (`infra/terraform/cronistoria.tf`, #71).
+
+- **Nella dashboard** `EGM Mini ETL`: la tabella "Cronistoria", un tentativo per riga, filtrabile per flusso.
+- **In SQL**: Log Analytics (bucket `cronistoria-run`) oppure BigQuery, dataset `cronistoria_run`, vista `_AllLogs`. Comincia dal giorno in cui è stata creata: la storia di prima sta solo nei log normali, per 30 giorni.
+- **Costo**: pochi KB al giorno. Dentro i 50 GiB gratuiti di Logging e il TiB gratuito di query di BigQuery; la conservazione oltre 30 giorni costa 0,01 $ per GiB al mese, quindi centesimi in un anno. Per questo non ha una riga nella dashboard dei costi.
+
+Le run di un giorno, in BigQuery:
+
+```sql
+SELECT FORMAT_TIMESTAMP('%H:%M', timestamp, 'Europe/Rome') AS ora,
+  JSON_VALUE(json_payload.flow) AS flusso, JSON_VALUE(json_payload.event) AS evento,
+  JSON_VALUE(json_payload.run_key) AS run_key
+FROM `<PROJECT_ID>.cronistoria_run._AllLogs`
+WHERE DATE(timestamp, 'Europe/Rome') = '2026-12-12'
+ORDER BY timestamp
+```
+
+Gli errori di un mese, per flusso e motivo:
+
+```sql
+SELECT JSON_VALUE(json_payload.flow) AS flusso,
+  COALESCE(JSON_VALUE(json_payload.error_type), JSON_VALUE(json_payload.reason)) AS motivo, COUNT(*) AS volte
+FROM `<PROJECT_ID>.cronistoria_run._AllLogs`
+WHERE JSON_VALUE(json_payload.event) = 'run.failed'
+  AND timestamp >= TIMESTAMP('2026-12-01', 'Europe/Rome') AND timestamp < TIMESTAMP('2027-01-01', 'Europe/Rome')
+GROUP BY 1, 2 ORDER BY volte DESC
+```
+
 ## Altri posti dove guardare
 
 Sostituisci `<PROJECT_ID>`.
