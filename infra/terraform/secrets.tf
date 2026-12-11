@@ -20,3 +20,24 @@ resource "google_secret_manager_secret_iam_member" "runtime_reads_crawl4ai_api_k
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.etl_runtime.email}"
 }
+
+# Indirizzo del database, password compresa (#53).
+resource "google_secret_manager_secret" "database_url" {
+  secret_id = "database-url"
+
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret_iam_member" "runtime_reads_database_url" {
+  secret_id = google_secret_manager_secret.database_url.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.etl_runtime.email}"
+}
