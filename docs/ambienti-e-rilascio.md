@@ -79,6 +79,7 @@ Pool, provider e i due account di Terraform stanno nel bootstrap e non in Terraf
 | La rete | Nessuna VPC e nessun firewall da gestire, perché non ci sono macchine. Serviranno se il database avrà un indirizzo privato (#22) |
 | Le identità | Permessi minimi e nessuna chiave da scaricare ([tabella](#identità-della-pipeline)) |
 | I secret | In Secret Manager ([come si aggiungono](sviluppo.md#aggiungere-un-secret)). GitHub blocca il push se ne trova uno in un commit |
+| I file | Bucket privato, lo usa solo l'account di runtime; tiene le versioni, quindi un file cancellato per errore si recupera |
 | Le dipendenze | Dependabot propone gli aggiornamenti ogni lunedì. Le action esterne sono bloccate a un commit preciso |
 | Il container | Gira con un utente senza privilegi |
 

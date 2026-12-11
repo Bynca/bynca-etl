@@ -142,3 +142,16 @@ def test_trace_header_ends_up_on_every_request_line(json_logs, monkeypatch):
     assert {line["event"] for line in run_lines} >= {"run.queued", "run.started", "run.completed"}
     expected = "projects/prj/traces/105445aa7843bc8bf206b12000100000"
     assert all(line["logging.googleapis.com/trace"] == expected for line in run_lines)
+
+
+def test_health_checks_that_the_file_archive_is_writable(monkeypatch, tmp_path):
+    # #45
+    import etl.api
+
+    client = TestClient(app)
+    monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path / "files"))
+    assert client.get("/health").status_code == 200
+
+    (tmp_path / "occupato").write_text("un file, non una cartella")
+    monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path / "occupato"))
+    assert client.get("/health").status_code == 503

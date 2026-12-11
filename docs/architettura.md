@@ -29,6 +29,11 @@ flowchart LR
 | `duplicate` | 200 | La run è già in corso con lucchetto valido, oppure è già chiusa |
 | `failed` | 500 | Errore: Cloud Tasks ritenta |
 
+**Archivio dei file:** il programma salva PDF, Markdown e JSON nella cartella `FILES_DIR`, come file normali. In locale è `./data/files`; su GCP la stessa cartella è il bucket `<PROJECT_ID>-files`, quindi i file restano anche quando l'istanza si spegne. Come organizzarli non è ancora deciso (#22, #41). Tre limiti, perché sotto c'è un bucket:
+- due scritture insieme sullo stesso file: vince l'ultima, senza avviso;
+- non ci va un database SQLite;
+- i file temporanei vanno in `/tmp`.
+
 **Idempotenza della load:** è logica di business ed è decisa in ADR 0005 (#22, rimandata). Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
 
 **Resta per `docker compose`:** `POST /jobs`, `GET /jobs/{job_id}` e i tre worker su Redis (flusso storico).

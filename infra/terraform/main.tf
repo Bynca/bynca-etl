@@ -84,6 +84,10 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_service_account.tasks_invoker.email
       }
       env {
+        name  = "FILES_DIR"
+        value = "/mnt/files"
+      }
+      env {
         name = "CRAWL4AI_API_KEY"
         value_source {
           secret_key_ref {
@@ -91,6 +95,19 @@ resource "google_cloud_run_v2_service" "api" {
             version = "latest"
           }
         }
+      }
+
+      volume_mounts {
+        name       = "files"
+        mount_path = "/mnt/files"
+      }
+    }
+
+    volumes {
+      name = "files"
+      gcs {
+        bucket        = google_storage_bucket.files.name
+        mount_options = ["uid=1000", "gid=1000"] # l'utente del Dockerfile: di base scrive solo root
       }
     }
   }
@@ -105,6 +122,7 @@ resource "google_cloud_run_v2_service" "api" {
   depends_on = [
     google_project_service.apis,
     google_secret_manager_secret_iam_member.runtime_reads_crawl4ai_api_key,
+    google_storage_bucket_iam_member.runtime_files,
   ]
 }
 

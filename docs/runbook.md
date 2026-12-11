@@ -55,6 +55,7 @@ jsonPayload.event:"run."
 ## Errori del servizio
 - **Cosa significa:** risposte 5xx di Cloud Run in 15 minuti.
 - **Come verificare:** se è arrivato anche "Run fallita", parti da quello: `/tasks` risponde 500 apposta perché Cloud Tasks ritenti. Altrimenti Cloud Run → `egm-mini-etl-api` → Log, filtro `severity>=ERROR`, ed Error Reporting.
+- **Se il Deploy è rosso alla prova finale con un 503 di `/health`:** il dettaglio nei log del passo o del servizio. "Archivio dei file non scrivibile" vuol dire che manca l'accesso al bucket `<PROJECT_ID>-files`.
 - **Cosa fare:** se l'errore è comparso dopo un deploy, torna alla revisione precedente (Cloud Run → Revisioni → Gestisci traffico) e apri un'issue.
 
 ## Scheduler
