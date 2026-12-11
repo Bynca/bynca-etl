@@ -3,6 +3,7 @@
 - **Stato:** accettato il 2026-12-07, approvazione su [#1](https://github.com/Bynca/bynca-etl/issues/1)
 - **Data:** 2026-12-06
 - **Modifica del 2026-12-09:** tutte le risorse passano da `europe-west8` (Milano) a `europe-west1` (Belgio). Al primo `apply`, Cloud Tasks ha risposto che `europe-west8` non è una regione valida. Scelta della persona: una sola regione per tutto, invece della coda in un'altra regione.
+- **Modifica del 2026-12-11:** ritirato il flusso storico per `docker compose` (`POST /jobs`, i worker su Redis, lo store SQLite). Su GCP non lo usava nessuno e in locale `POST /runs` fa già tutto in memoria. Via della persona nella sessione dell'11 dicembre.
 - **Issue:** #1 (decisione), #2 (implementazione)
 
 ## Contesto

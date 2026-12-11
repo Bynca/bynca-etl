@@ -14,7 +14,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 
-# Utente senza privilegi: può scrivere solo in /app/data (docker compose) e in /tmp.
+# Utente senza privilegi: può scrivere solo in /app/data (archivio locale) e in /tmp.
 RUN useradd --uid 1000 app && mkdir data && chown app data
 USER app
 

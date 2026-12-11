@@ -54,6 +54,4 @@ flowchart LR
 
 **Idempotenza della load:** ogni riga ha una chiave naturale e una già presente non si riscrive. Il task riceve `run_key`, uguale a ogni tentativo, e `correlation_id`, diverso per ogni tentativo.
 
-**Resta per `docker compose`:** `POST /jobs`, `GET /jobs/{job_id}` e i tre worker su Redis (flusso storico).
-
 Dettagli e alternative scartate: [ADR 0001](adr/0001-coda-store-worker-gcp.md).

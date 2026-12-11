@@ -1,18 +1,8 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-
-
-class JobStatus(StrEnum):
-    QUEUED = "queued"
-    EXTRACTING = "extracting"
-    TRANSFORMING = "transforming"
-    LOADING = "loading"
-    COMPLETED = "completed"
-    FAILED = "failed"
 
 
 class JobCreateRequest(BaseModel):
@@ -40,13 +30,6 @@ class RawItem(BaseModel):
     raw_title: str
     raw_code: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
-
-
-class TransformCommand(BaseModel):
-    job_id: str
-    idempotency_key: str
-    items: list[RawItem]
-    attempt: int = 1
 
 
 class TransformedRecord(BaseModel):
@@ -77,10 +60,3 @@ class Collected(BaseModel):
     announcements: list[TransformedRecord] = []
     prices: list[Price] = []
     companies: list[Company] = []
-
-
-class LoadCommand(BaseModel):
-    job_id: str
-    idempotency_key: str
-    records: list[TransformedRecord]
-    attempt: int = 1
