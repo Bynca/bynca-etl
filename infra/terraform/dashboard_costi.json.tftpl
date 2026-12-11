@@ -162,7 +162,8 @@
           "title": "Cloud Run: quota gratuita usata, 30 giorni (%)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": ${run_gratis}
+              "prometheusQuery": ${run_gratis},
+              "unitOverride": "%"
             },
             "thresholds": [
               {
@@ -183,7 +184,8 @@
           "title": "Firestore: letture gratuite usate, 24 ore (%)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": ${letture_gratis}
+              "prometheusQuery": ${letture_gratis},
+              "unitOverride": "%"
             },
             "thresholds": [
               {
@@ -204,7 +206,8 @@
           "title": "Firestore: scritture gratuite usate, 24 ore (%)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": ${scritture_gratis}
+              "prometheusQuery": ${scritture_gratis},
+              "unitOverride": "%"
             },
             "thresholds": [
               {

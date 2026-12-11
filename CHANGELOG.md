@@ -16,7 +16,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
 
 **Osservabilità**
-- Dashboard dei costi: spesa stimata in euro, per voce e per modello Gemini (#62).
+- Dashboard dei costi: spesa stimata in euro, per voce e per modello Gemini; quote gratuite usate in percentuale, con il simbolo % (#62).
 - Dashboard `EGM Mini ETL`: numeri delle ultime 24 ore, grafici e tabelle per run, problemi con la causa (#5).
 - Sette alert via email, ognuno con il link al runbook (#4).
 - Log con `run_key` e `correlation_id` su ogni riga della run, collegati alla richiesta; errori raggruppati in Error Reporting (#3, #20).
