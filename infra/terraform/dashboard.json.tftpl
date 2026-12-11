@@ -1,5 +1,15 @@
 {
   "displayName": "EGM Mini ETL",
+  "dashboardFilters": [
+    {
+      "filterType": "VALUE_ONLY",
+      "templateVariable": "flusso",
+      "valueType": "STRING",
+      "stringArray": {
+        "values": ${nomi_flussi}
+      }
+    }
+  ],
   "mosaicLayout": {
     "columns": 48,
     "tiles": [
@@ -10,7 +20,7 @@
           "text": {
             "format": "MARKDOWN",
             "style": {},
-            "content": "**Va tutto bene se** in *Problemi* non c'è nessuna ❌ e non ci sono *Alert aperti*. Una ✅ è un guasto che il sistema ha risolto da solo: non serve fare niente. Le ore sono italiane; la `run_key` è in UTC. Cosa fare con un alert: [runbook](${runbook_url}#runbook)."
+            "content": "**Va tutto bene se** tutti i flussi sono ✅ e non ci sono *Alert aperti*. Per guardarne uno solo, sceglilo in alto nel menu **flusso**. Le ore sono italiane; la `run_key` è in UTC. Cosa fare con un alert: [runbook](${runbook_url}#runbook)."
           }
         }
       },
@@ -22,7 +32,7 @@
           "title": "Run riuscite (24 h)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",esito=\"completed\"}[24h])) or vector(0))"
+              "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\",esito=\"completed\"}[24h])) or vector(0))"
             }
           }
         }
@@ -36,7 +46,7 @@
           "title": "Tentativi falliti (24 h)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",esito=\"failed\"}[24h])) or vector(0))"
+              "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\",esito=\"failed\"}[24h])) or vector(0))"
             },
             "thresholds": [
               {
@@ -57,7 +67,7 @@
           "title": "Run saltate (24 h)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",esito=\"skipped\"}[24h])) or vector(0))"
+              "prometheusQuery": "round(sum(increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\",esito=\"skipped\"}[24h])) or vector(0))"
             },
             "thresholds": [
               {
@@ -78,7 +88,7 @@
           "title": "Durata p95 (24 h, ms)",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": "round(histogram_quantile(0.95, sum by (le) (increase(${prom_duration}_bucket{monitored_resource=\"cloud_run_revision\"}[24h]))))"
+              "prometheusQuery": "round(histogram_quantile(0.95, sum by (le) (increase(${prom_duration}_bucket{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\"}[24h]))))"
             },
             "thresholds": [
               {
@@ -99,7 +109,7 @@
           "title": "Task in coda adesso",
           "scorecard": {
             "timeSeriesQuery": {
-              "prometheusQuery": "max(cloudtasks_googleapis_com:queue_depth{queue_id=\"${queue}\"}) or vector(0)"
+              "prometheusQuery": "sum(cloudtasks_googleapis_com:queue_depth{queue_id=~\"etl-.*\"}) or vector(0)"
             },
             "thresholds": [
               {
@@ -113,47 +123,16 @@
       },
       {
         "yPos": 10,
-        "width": 24,
-        "height": 14,
+        "width": 48,
+        "height": 13,
         "widget": {
-          "title": "Run nel tempo, per esito",
-          "xyChart": {
-            "dataSets": [
-              {
-                "plotType": "STACKED_BAR",
-                "targetAxis": "Y1",
-                "legendTemplate": "$${metric.labels.esito}",
-                "timeSeriesQuery": {
-                  "timeSeriesFilter": {
-                    "filter": "metric.type=\"${run_count}\" AND resource.type=\"cloud_run_revision\"",
-                    "aggregation": {
-                      "alignmentPeriod": "900s",
-                      "perSeriesAligner": "ALIGN_SUM",
-                      "crossSeriesReducer": "REDUCE_SUM",
-                      "groupByFields": [
-                        "metric.label.esito"
-                      ]
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        }
-      },
-      {
-        "xPos": 24,
-        "yPos": 10,
-        "width": 24,
-        "height": 14,
-        "widget": {
-          "title": "Ultime run",
+          "title": "I flussi sorvegliati",
           "timeSeriesTable": {
             "dataSets": [
               {
                 "timeSeriesQuery": {
                   "opsAnalyticsQuery": {
-                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.flow) AS flusso, REPLACE(JSON_VALUE(json_payload.event), 'run.', '') AS esito, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms, JSON_VALUE(json_payload.run_key) AS run_key FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) IN ('run.completed', 'run.failed', 'run.skipped') ORDER BY timestamp DESC LIMIT 100"
+                    "sql": ${flussi_sql}
                   }
                 }
               }
@@ -163,56 +142,7 @@
         }
       },
       {
-        "yPos": 24,
-        "width": 24,
-        "height": 14,
-        "widget": {
-          "title": "Durata delle run (ms)",
-          "xyChart": {
-            "dataSets": [
-              {
-                "plotType": "LINE",
-                "targetAxis": "Y1",
-                "legendTemplate": "media",
-                "timeSeriesQuery": {
-                  "prometheusQuery": "sum(increase(${prom_duration}_sum{monitored_resource=\"cloud_run_revision\"}[15m])) / sum(increase(${prom_duration}_count{monitored_resource=\"cloud_run_revision\"}[15m]))"
-                }
-              },
-              {
-                "plotType": "LINE",
-                "targetAxis": "Y1",
-                "legendTemplate": "p95",
-                "timeSeriesQuery": {
-                  "prometheusQuery": "histogram_quantile(0.95, sum by (le) (increase(${prom_duration}_bucket{monitored_resource=\"cloud_run_revision\"}[15m])))"
-                }
-              }
-            ]
-          }
-        }
-      },
-      {
-        "xPos": 24,
-        "yPos": 24,
-        "width": 24,
-        "height": 14,
-        "widget": {
-          "title": "Run più lente",
-          "timeSeriesTable": {
-            "dataSets": [
-              {
-                "timeSeriesQuery": {
-                  "opsAnalyticsQuery": {
-                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.run_key) AS run_key, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) = 'run.completed' ORDER BY durata_ms DESC LIMIT 20"
-                  }
-                }
-              }
-            ],
-            "metricVisualization": "NUMBER"
-          }
-        }
-      },
-      {
-        "yPos": 38,
+        "yPos": 23,
         "width": 32,
         "height": 12,
         "widget": {
@@ -233,7 +163,7 @@
       },
       {
         "xPos": 32,
-        "yPos": 38,
+        "yPos": 23,
         "width": 16,
         "height": 12,
         "widget": {
@@ -242,7 +172,97 @@
         }
       },
       {
-        "yPos": 50,
+        "yPos": 35,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Run nel tempo, per esito",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "STACKED_BAR",
+                "targetAxis": "Y1",
+                "legendTemplate": "$${metric.labels.esito}",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (esito) (increase(${prom_runs}{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\"}[$${__interval}]))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 35,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Ultime run",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "opsAnalyticsQuery": {
+                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.flow) AS flusso, REPLACE(JSON_VALUE(json_payload.event), 'run.', '') AS esito, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms, JSON_VALUE(json_payload.run_key) AS run_key FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) IN ('run.completed', 'run.failed', 'run.skipped') AND IF(@flusso = '*', TRUE, REGEXP_REPLACE(JSON_VALUE(json_payload.flow), '-load$', '') = @flusso) ORDER BY timestamp DESC LIMIT 100"
+                  }
+                }
+              }
+            ],
+            "metricVisualization": "NUMBER"
+          }
+        }
+      },
+      {
+        "yPos": 49,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Durata delle run (ms)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "legendTemplate": "media",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum(increase(${prom_duration}_sum{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\"}[15m])) / sum(increase(${prom_duration}_count{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\"}[15m]))"
+                }
+              },
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "legendTemplate": "p95",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "histogram_quantile(0.95, sum by (le) (increase(${prom_duration}_bucket{monitored_resource=\"cloud_run_revision\",flow=~\"$${flusso}(-load)?\"}[15m])))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 49,
+        "width": 24,
+        "height": 14,
+        "widget": {
+          "title": "Run più lente",
+          "timeSeriesTable": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "opsAnalyticsQuery": {
+                    "sql": "SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', timestamp, 'Europe/Rome') AS ora, JSON_VALUE(json_payload.run_key) AS run_key, ROUND(CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64)) AS durata_ms FROM `${log_view}` WHERE resource.type = 'cloud_run_revision' AND JSON_VALUE(json_payload.event) = 'run.completed' AND IF(@flusso = '*', TRUE, REGEXP_REPLACE(JSON_VALUE(json_payload.flow), '-load$', '') = @flusso) ORDER BY durata_ms DESC LIMIT 20"
+                  }
+                }
+              }
+            ],
+            "metricVisualization": "NUMBER"
+          }
+        }
+      },
+      {
+        "yPos": 63,
         "width": 24,
         "height": 14,
         "widget": {
@@ -273,7 +293,7 @@
       },
       {
         "xPos": 24,
-        "yPos": 50,
+        "yPos": 63,
         "width": 24,
         "height": 14,
         "widget": {
@@ -303,7 +323,7 @@
         }
       },
       {
-        "yPos": 64,
+        "yPos": 77,
         "width": 48,
         "height": 14,
         "widget": {

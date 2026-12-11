@@ -14,6 +14,10 @@ from etl.runs.models import RunRecord, RunStatus, TaskPayload
 
 logger = logging.getLogger("etl.runs")
 
+RECOVERY = "recupero"  # il flusso che rilancia quello che è rimasto indietro (#57)
+RECOVERY_DELAY = timedelta(minutes=10)
+MAX_ATTEMPTS = 10  # oltre, il problema non è passeggero: serve una persona
+
 
 @dataclass(frozen=True)
 class LaunchResult:
@@ -114,6 +118,53 @@ class RunService:
         logger.info("Run in coda", extra={**log, "event": "run.queued", "forced": force})
         return LaunchResult(run_key, enqueued=True)
 
+    def supports(self, flow: str) -> bool:
+        return flow == RECOVERY or self.facade.supports(flow)
+
+    def recover(self, target_base_url: str | None = None) -> list[str]:
+        """Rilancia i caricamenti falliti e le run appese. Restituisce le run_key rilanciate.
+
+        Una raccolta fallita no: rifarla costa crediti, lo decide una persona.
+        """
+        now, relaunched = self.clock(), []
+        for record in self.ledger.unfinished():
+            if record.attempts >= MAX_ATTEMPTS or record.flow == RECOVERY:
+                continue
+            if record.status == RunStatus.RUNNING:
+                if record.lock_expires_at is None or record.lock_expires_at > now:
+                    continue  # sta davvero girando
+                error = "interrotta: il programma si è fermato a metà"
+                if not self.ledger.fail(record.run_key, record.correlation_id, now, error):
+                    continue
+                logger.error(
+                    "Run fallita",
+                    extra={
+                        "run_key": record.run_key,
+                        "flow": record.flow,
+                        "event": "run.failed",
+                        "error": error,
+                        "error_type": "Interrotta",
+                    },
+                )
+            elif not record.flow.endswith("-load"):
+                continue
+            elif record.finished_at and now - record.finished_at < RECOVERY_DELAY:
+                continue  # Cloud Tasks potrebbe stare ancora ritentando
+            launched = self.launch(
+                record.flow,
+                record.slot,
+                force=True,
+                params=record.params,
+                target_base_url=target_base_url,
+                chained=record.chained,
+            )
+            if launched.enqueued:
+                relaunched.append(record.run_key)
+        logger.info(
+            "Recupero: run rilanciate", extra={"stage": "recover", "records_count": len(relaunched)}
+        )
+        return relaunched
+
     def execute(self, payload: TaskPayload, target_base_url: str | None = None) -> ExecResult:
         run_key, now = payload.run_key, self.clock()
         log: dict[str, Any] = {"run_key": run_key, "flow": payload.flow, "task_type": payload.tipo}
@@ -172,7 +223,11 @@ class RunService:
         logger.info("Run avviata", extra={"event": "run.started", "attempt": record.attempts})
         start = time.perf_counter()
         try:
-            next_flow = self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
+            if payload.flow == RECOVERY:
+                next_flow = None
+                self.recover(target_base_url)
+            else:
+                next_flow = self.facade.run(payload.tipo, run_key, correlation_id, payload.params)
             if next_flow:
                 # dentro il try: se il lancio fallisce, questa run fallisce e si ritenta
                 self.launch(

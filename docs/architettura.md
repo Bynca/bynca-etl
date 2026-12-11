@@ -2,15 +2,17 @@
 
 [← README](../README.md)
 
+Quali flussi ci sono, quando partono e cosa succede se qualcosa va storto: [Flussi](flussi.md).
+
 ```mermaid
 flowchart LR
-  S[Cloud Scheduler<br/>*/15 Europe/Rome] -- "POST /runs (OIDC)" --> A[Cloud Run egm-mini-etl-api]
+  S[Cloud Scheduler<br/>un orario per flusso] -- "POST /runs (OIDC)" --> A[Cloud Run egm-mini-etl-api]
   A -- "register: queued" --> F[(Firestore runs/run_key)]
-  A -- "crea task" --> Q[Cloud Tasks etl-main<br/>1 task alla volta]
-  Q -- "POST /tasks/main (OIDC)" --> A
+  A -- "crea task" --> Q[Cloud Tasks<br/>una coda per flusso]
+  Q -- "POST /tasks/flusso (OIDC)" --> A
   A -- "claim, lavoro, esito" --> F
   A -- "a cascata: crea task" --> L[Cloud Tasks etl-load<br/>1 task alla volta]
-  L -- "POST /tasks/load (OIDC)" --> A
+  L -- "POST /tasks/flusso-load (OIDC)" --> A
   A -- "file" --> B[(Archivio)]
   A -- "righe" --> D[(Postgres)]
 ```
@@ -18,9 +20,9 @@ flowchart LR
 | Passo | Cosa succede |
 |---|---|
 | `POST /runs` | Calcola `run_key = flusso@slot`, con lo slot in UTC arrotondato al minuto. Lo slot viene dall'header `X-CloudScheduler-ScheduleTime` oppure da `slot` nel corpo. Se l'header è nel futuro (lancio manuale dello Scheduler, che manda l'orario della prossima esecuzione) lo slot è l'ora attuale e nel log c'è l'evento `run.manual` (#28). Registra la run come `queued` e crea un task, solo se la run non è già in coda, in corso o chiusa |
-| Cloud Tasks `etl-main` | Consegna **un task alla volta** (`max_concurrent_dispatches = 1`). Se la risposta è `500`, ritenta fino a 3 volte |
-| `POST /tasks/main` | Se la run aspetta da più di `MAX_WAIT` (15 minuti) diventa `skipped`. Altrimenti prende il lucchetto (25 minuti), **raccoglie** (extract → transform) e salva i file nell'archivio. Poi lancia la run `load` e si chiude come `completed` oppure `failed`. Se i file della run ci sono già, non raccoglie di nuovo |
-| `POST /tasks/load` | Una run a sé (`load@slot`), con la sua coda: **carica** nel database i dati dall'archivio. Non si salta mai per attesa. Se il database non risponde si ritenta solo lei |
+| Cloud Tasks `etl-<flusso>` | Consegna **un task alla volta** (`max_concurrent_dispatches = 1`). Se la risposta è `500`, ritenta fino a 3 volte |
+| `POST /tasks/<flusso>` | Se la run aspetta da più di `MAX_WAIT` (15 minuti) diventa `skipped`. Altrimenti prende il lucchetto (25 minuti), raccoglie, salva nell'archivio e lancia `<flusso>-load`. Si chiude come `completed` oppure `failed` |
+| `POST /tasks/<flusso>-load` | Una run a sé: carica nel database dall'archivio. Non si salta mai per attesa |
 | `force: true` | Rilancia una run `completed`, `skipped` o `failed` con la stessa `run_key`, sempre passando dalla coda. Nel registro resta `forced = true` |
 
 **Stati di una run:** `queued` → `running` → `completed`, `failed` oppure `skipped`.

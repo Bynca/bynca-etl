@@ -88,6 +88,10 @@ resource "google_cloud_run_v2_service" "api" {
         value = "/mnt/files"
       }
       env {
+        name  = "FLOWS"
+        value = join(",", [for nome in keys(local.flussi) : nome if nome != "recupero"])
+      }
+      env {
         name  = "PGSSLMODE" # la connessione al database è sempre cifrata
         value = "require"
       }
@@ -151,39 +155,6 @@ resource "google_cloud_run_v2_service_iam_member" "scheduler_invoker" {
   location = var.region
   role     = "roles/run.invoker"
   member   = "serviceAccount:${google_service_account.scheduler_invoker.email}"
-}
-
-resource "google_cloud_scheduler_job" "ingest_job" {
-  name        = "egm-mini-etl-schedule"
-  description = "Lancia la run del flusso main verso POST /runs (ADR 0001)"
-  schedule    = var.schedule_cron
-  time_zone   = "Europe/Rome"
-  region      = var.region
-
-  http_target {
-    http_method = "POST"
-    uri         = "${google_cloud_run_v2_service.api.uri}/runs"
-    body = base64encode(jsonencode({
-      flow = "main"
-      params = {
-        perimeter = "egm-gcp"
-        tickers   = ["EGM1", "EGM2", "EGM3"]
-      }
-    }))
-    headers = {
-      "Content-Type" = "application/json"
-    }
-
-    oidc_token {
-      service_account_email = google_service_account.scheduler_invoker.email
-      audience              = google_cloud_run_v2_service.api.uri
-    }
-  }
-
-  depends_on = [
-    google_project_service.apis,
-    google_cloud_run_v2_service.api,
-  ]
 }
 
 # --- Run serializzate: registro su Firestore e coda Cloud Tasks (ADR 0001) ---

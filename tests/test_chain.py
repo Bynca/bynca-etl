@@ -13,7 +13,7 @@ from etl.runs.models import RunStatus
 from etl.runs.service import RunService
 
 SLOT = datetime(2026, 12, 11, 10, 15, tzinfo=UTC)
-MAIN, LOAD = "main@2026-12-11T10:15:00+00:00", "load@2026-12-11T10:15:00+00:00"
+MAIN, LOAD = "main@2026-12-11T10:15:00+00:00", "main-load@2026-12-11T10:15:00+00:00"
 
 
 class Chain:
@@ -48,14 +48,14 @@ def collections(monkeypatch):
     calls = []
     real = simulation.collect
     monkeypatch.setattr(
-        "etl.runs.facade.collect", lambda key, cmd: calls.append(key) or real(key, cmd)
+        "etl.runs.facade.collect", lambda key, *args: calls.append(key) or real(key, *args)
     )
     return calls
 
 
 def test_collection_saves_the_files_then_loads_them(chain):
     chain.launch()
-    assert chain.work() == [("main", "completed"), ("load", "completed")]
+    assert chain.work() == [("main", "completed"), ("main-load", "completed")]
     folder = chain.files / "prova" / MAIN
     assert {f.name for f in folder.iterdir()} == {"dati.json", "comunicati.md", "comunicati.pdf"}
     assert len(chain.db.announcements) == 3 and len(chain.db.prices) == 3
@@ -66,7 +66,7 @@ def test_same_run_twice_makes_no_duplicates(chain, collections):
     chain.launch()
     chain.work()
     chain.service.launch("main", SLOT, force=True)
-    assert chain.work() == [("main", "completed"), ("load", "completed")]
+    assert chain.work() == [("main", "completed"), ("main-load", "completed")]
     assert len(collections) == 1
     assert len(chain.db.announcements) == 3 and len(chain.db.prices) == 3
 
@@ -97,7 +97,7 @@ def test_load_is_never_skipped_for_waiting_too_long(chain):
     chain.launch()
     chain.service.execute(chain.queue.tasks.pop(0))
     chain.now += timedelta(hours=2)
-    assert chain.work() == [("load", "completed")]
+    assert chain.work() == [("main-load", "completed")]
 
 
 def test_collection_fails_if_the_load_cannot_be_queued(chain, collections):
@@ -108,7 +108,7 @@ def test_collection_fails_if_the_load_cannot_be_queued(chain, collections):
     assert chain.service.execute(task).outcome == "failed"
     chain.queue.enqueue = enqueue
     assert chain.service.execute(task).outcome == "completed"
-    assert chain.work() == [("load", "completed")]
+    assert chain.work() == [("main-load", "completed")]
     assert len(collections) == 1
     assert chain.ledger.get(LOAD).status == RunStatus.COMPLETED
 

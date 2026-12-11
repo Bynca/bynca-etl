@@ -1,7 +1,7 @@
 import threading
 
 from etl.runs.ledger import Transition, TransitionLedger
-from etl.runs.models import RunRecord
+from etl.runs.models import RunRecord, RunStatus
 
 
 class RunLedgerMemory(TransitionLedger):
@@ -14,6 +14,10 @@ class RunLedgerMemory(TransitionLedger):
     def get(self, run_key: str) -> RunRecord | None:
         doc = self._docs.get(run_key)
         return doc.model_copy() if doc else None
+
+    def unfinished(self) -> list[RunRecord]:
+        states = (RunStatus.RUNNING, RunStatus.FAILED)
+        return [r for r in self._docs.values() if r.status in states]
 
     def _transact(self, run_key: str, fn: Transition):
         with self._lock:

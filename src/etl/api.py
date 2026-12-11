@@ -72,7 +72,12 @@ def _build_run_service() -> RunService:
     service = RunService(
         ledger,
         queue,
-        TaskFacade(settings.files_dir, _build_database(), max_retries=settings.max_retries),
+        TaskFacade(
+            settings.files_dir,
+            _build_database(),
+            max_retries=settings.max_retries,
+            flows=[f.strip() for f in settings.flows.split(",") if f.strip()],
+        ),
         max_wait=timedelta(minutes=settings.max_wait_minutes),
         lock_ttl=timedelta(minutes=settings.lock_ttl_minutes),
     )
@@ -178,7 +183,7 @@ def create_run(
     if slot is None or slot.tzinfo is None:
         raise HTTPException(422, "slot mancante o senza fuso orario")
 
-    if not service.facade.supports(req.flow):
+    if not service.supports(req.flow):
         raise HTTPException(422, f"Flusso sconosciuto: {req.flow}")
 
     result = service.launch(req.flow, slot, req.force, req.params, _target(request))
@@ -194,7 +199,7 @@ def create_run(
 def run_task(tipo: str, payload: TaskPayload, request: Request) -> JSONResponse:
     _init_state(request.app)
     service: RunService = request.app.state.run_service
-    if payload.tipo != tipo or not service.facade.supports(tipo):
+    if payload.tipo != tipo or not service.supports(tipo):
         raise HTTPException(404, f"Tipo di task sconosciuto: {tipo}")
     result = service.execute(payload, _target(request))
     body = {"run_key": result.run_key, "outcome": result.outcome, "error": result.error}
