@@ -10,16 +10,21 @@
 terraform -chdir=infra/terraform output dashboard_url
 ```
 
-**Va tutto bene se** run fallite, run saltate e task in coda sono a 0 e non ci sono alert aperti.
+**Va tutto bene se** nella tabella "Problemi" non c'è nessuna ❌ e non ci sono alert aperti.
+
+- ✅ **risolta da sola:** c'è stato un guasto, ma un ritentativo è riuscito. Non serve fare niente.
+- ❌ **da guardare:** nessun ritentativo è ancora riuscito. Il motivo è scritto accanto; cosa fare è nel [runbook](runbook.md).
 
 | Riga | Cosa mostra |
 |---|---|
-| Numeri delle ultime 24 ore | Run riuscite, fallite, saltate, durata p95, task in coda |
-| Run | Run per esito e tabella "Ultime run": ora, `run_key`, esito, durata, errore |
+| Numeri delle ultime 24 ore | Run riuscite, tentativi falliti, run saltate, durata p95, task in coda |
+| Run | Run per esito e tabella "Ultime run": ora, flusso, esito, durata, `run_key` |
 | Durata | Media e p95, e tabella "Run più lente" |
-| Problemi | Righe `WARNING` e superiori con la causa, e alert aperti |
+| Problemi | Una riga per guasto, con il motivo e se si è risolto da solo, e alert aperti |
 | Traffico | Tentativi dello Scheduler per codice HTTP, richieste al servizio |
 | Dettaglio | Log `WARNING` e superiori |
+
+Le ore sono italiane. Fanno eccezione la `run_key` e le email di alert di Google, che sono in UTC.
 
 > **I riquadri sono vuoti?** Guarda il periodo in alto a destra: deve essere "Ultimo giorno", non un intervallo fisso.
 

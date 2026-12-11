@@ -279,6 +279,7 @@ resource "google_monitoring_dashboard" "etl" {
     prom_runs     = "logging_googleapis_com:user_${replace(google_logging_metric.run_count.name, "/", "_")}"
     prom_duration = "logging_googleapis_com:user_${replace(google_logging_metric.run_duration.name, "/", "_")}"
     log_view      = "${var.project_id}.global._Default._AllLogs" # tabelle SQL, Log Analytics
+    problemi_sql  = jsonencode(chomp(templatefile("${path.module}/sql/problemi.sql.tftpl", { log_view = "${var.project_id}.global._Default._AllLogs" })))
   })
 }
 

@@ -34,6 +34,15 @@ flowchart LR
 | `duplicate` | 200 | La run è già in corso con lucchetto valido, oppure è già chiusa |
 | `failed` | 500 | Errore: Cloud Tasks ritenta |
 
+**Orari: si salva in UTC, si ragiona e si mostra in ora italiana.**
+
+| Dove | Ora |
+|---|---|
+| Database, file, log, `run_key` | UTC: ogni istante è unico. In ora italiana, al cambio di ottobre, le 2:30 di notte capitano due volte |
+| Scheduler | italiana, cambio dell'ora compreso |
+| Dashboard e viste del database (`..._ora_italiana`) | italiana |
+| Regole di lavoro: che giorno è, se la borsa è aperta | italiana, **sempre** con `ora_italiana()` di `src/etl/orario.py`. Mai `.date()` su un orario UTC: dopo mezzanotte dà il giorno prima |
+
 **Archivio dei file:** il programma salva PDF, Markdown e JSON nella cartella `FILES_DIR`, come file normali. In locale è `./data/files`; su GCP la stessa cartella è il bucket `<PROJECT_ID>-files`, quindi i file restano anche quando l'istanza si spegne. Come organizzarli non è ancora deciso (#22, #41). Tre limiti, perché sotto c'è un bucket:
 - due scritture insieme sullo stesso file: vince l'ultima, senza avviso;
 - non ci va un database SQLite;
