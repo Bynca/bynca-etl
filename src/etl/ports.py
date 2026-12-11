@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
-from etl.contracts import JobStatus, TransformedRecord
+from etl.contracts import Collected, JobStatus, TransformedRecord
 from etl.runs.models import RunRecord, TaskPayload
 
 
@@ -22,6 +22,12 @@ class StorePort(Protocol):
     def count_records(self) -> int: ...
 
 
+class DatabasePort(Protocol):
+    """Database dei dati di business. `save` è idempotente e restituisce le righe nuove."""
+
+    def save(self, data: Collected) -> int: ...
+
+
 class RunLedgerPort(Protocol):
     """Registro delle run con lucchetto (ADR 0001)."""
 
@@ -33,6 +39,7 @@ class RunLedgerPort(Protocol):
     def fail(self, run_key: str, correlation_id: str | None, now: datetime, error: str) -> bool: ...
     def skip(self, run_key: str, now: datetime, reason: str) -> bool: ...
     def get(self, run_key: str) -> RunRecord | None: ...
+    def unfinished(self) -> list[RunRecord]: ...  # in corso o fallite
 
 
 class TaskQueuePort(Protocol):
@@ -41,4 +48,6 @@ class TaskQueuePort(Protocol):
 
 class TaskFacadePort(Protocol):
     def supports(self, tipo: str) -> bool: ...
-    def run(self, tipo: str, run_key: str, correlation_id: str, params: dict[str, Any]) -> None: ...
+    def run(
+        self, tipo: str, run_key: str, correlation_id: str, params: dict[str, Any]
+    ) -> str | None: ...

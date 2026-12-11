@@ -18,7 +18,8 @@ flowchart LR
 | Voglio… | Vai a |
 |---|---|
 | provarlo sul mio computer | [Avvio rapido](#avvio-rapido), poi [Sviluppo in locale](docs/sviluppo.md) |
-| capire come gira una run | [Architettura](docs/architettura.md) |
+| capire cosa gira e quando, o cambiare un orario | [Flussi](docs/flussi.md) |
+| capire com'è fatto dentro | [Architettura](docs/architettura.md) |
 | vedere se va tutto bene | [Osservabilità](docs/osservabilita.md) |
 | **capire un'email di alert** | [Runbook](docs/runbook.md) |
 | cambiare l'infrastruttura o fare un deploy | [Ambienti e rilascio](docs/ambienti-e-rilascio.md) |

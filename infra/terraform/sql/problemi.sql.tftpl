@@ -1,0 +1,28 @@
+WITH righe AS (
+  SELECT timestamp, severity, http_request.status AS http, http_request.request_url AS url, text_payload,
+    JSON_VALUE(json_payload.run_key) AS run_key, JSON_VALUE(json_payload.flow) AS flusso,
+    JSON_VALUE(json_payload.event) AS evento, JSON_VALUE(json_payload.message) AS messaggio,
+    COALESCE(JSON_VALUE(json_payload.error), JSON_VALUE(json_payload.reason)) AS motivo
+  FROM `${log_view}`
+  WHERE resource.type = 'cloud_run_revision'
+),
+run AS (
+  SELECT run_key, ANY_VALUE(flusso) AS flusso, COUNTIF(evento = 'run.failed') AS falliti,
+    MAX(IF(evento != 'run.completed', timestamp, NULL)) AS guasto,
+    MAX(IF(evento = 'run.completed', timestamp, NULL)) AS riuscita,
+    ARRAY_AGG(motivo IGNORE NULLS ORDER BY timestamp DESC LIMIT 1)[SAFE_OFFSET(0)] AS motivo
+  FROM righe WHERE evento IN ('run.completed', 'run.failed', 'run.skipped') GROUP BY run_key
+),
+problemi AS (
+  SELECT guasto, IF(riuscita > guasto, '✅ risolta da sola', '❌ da guardare') AS stato, flusso, motivo, falliti, run_key
+  FROM run WHERE guasto IS NOT NULL
+  UNION ALL
+  SELECT timestamp, '❌ da guardare', flusso, COALESCE(messaggio, CONCAT('HTTP ', CAST(http AS STRING), ' ', url), text_payload), 1, run_key
+  FROM righe
+  WHERE severity IN ('WARNING', 'ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY') AND (run_key IS NULL OR evento = 'run.duplicate')
+    AND NOT (IFNULL(http, 0) = 403 OR (IFNULL(http, 0) = 500 AND CONTAINS_SUBSTR(url, '/tasks/')))
+)
+SELECT FORMAT_TIMESTAMP('%d/%m %H:%M', guasto, 'Europe/Rome') AS ora, stato, flusso, motivo, falliti AS tentativi_falliti, run_key
+FROM problemi
+WHERE IF(@flusso = '*', TRUE, REGEXP_REPLACE(IFNULL(flusso, ''), '-load$', '') = @flusso)
+ORDER BY guasto DESC LIMIT 100

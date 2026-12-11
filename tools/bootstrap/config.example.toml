@@ -10,9 +10,6 @@ apply_ref = "refs/heads/main"
 [services]
 cloud_run_service = "egm-mini-etl-api"
 artifact_repo = "egm-mini-etl"
-scheduler_job = "egm-mini-etl-schedule"
-scheduler_cron = "*/15 * * * *"
-scheduler_timezone = "Europe/Rome"
 
 [runtime]
 queue_backend = "memory"

@@ -36,3 +36,15 @@ def test_requires_target_url():
     queue = TaskQueueCloudTasks("prj", "europe-west1", "sa", client=FakeClient())
     with pytest.raises(ValueError):
         queue.enqueue(TaskPayload(run_key="k", flow="main"))
+
+
+def test_all_loads_share_one_queue():
+    client = FakeClient()
+    queue = TaskQueueCloudTasks("prj", "europe-west1", "sa", client=client)
+    for flow in ("prezzi", "prezzi-load", "comunicati-load"):
+        queue.enqueue(TaskPayload(run_key="k", flow=flow, tipo=flow), "https://svc")
+    assert [parent.rsplit("/", 1)[1] for parent, _ in client.created] == [
+        "etl-prezzi",
+        "etl-load",
+        "etl-load",
+    ]

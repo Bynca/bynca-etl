@@ -5,7 +5,10 @@ from etl.runs.models import TaskPayload
 
 
 class TaskQueueCloudTasks:
-    """Crea un task HTTP con token OIDC sulla coda del flusso (`etl-<flow>`)."""
+    """Crea un task HTTP con token OIDC sulla coda del flusso (`etl-<flow>`).
+
+    I caricamenti di tutti i flussi usano una coda sola: il database ne riceve uno alla volta.
+    """
 
     def __init__(
         self,
@@ -37,5 +40,6 @@ class TaskQueueCloudTasks:
             ),
             dispatch_deadline=self._deadline,
         )
-        parent = self._client.queue_path(self._project, self._region, f"etl-{payload.flow}")
+        queue = "etl-load" if payload.flow.endswith("-load") else f"etl-{payload.flow}"
+        parent = self._client.queue_path(self._project, self._region, queue)
         self._client.create_task(parent=parent, task=task)
