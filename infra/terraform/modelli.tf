@@ -1,6 +1,6 @@
 # Modelli Gemini e cache delle loro risposte, per il crawler (#60).
 # Flash passa da Vertex AI con l'account di runtime: nessuna chiave.
-# Decision non è ancora su Vertex AI: usa una chiave, nella cassaforte qui sotto.
+# Decision non è ancora su Vertex AI: userà una chiave, nella cassaforte qui sotto (vuota, rimandata: #64).
 
 locals {
   # Gli stessi nomi del .env in locale (docs/sviluppo.md). I primi tre li legge la libreria google-genai.

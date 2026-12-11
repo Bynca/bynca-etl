@@ -3,7 +3,7 @@ name = "egm-mini-etl"
 version = "0.1.0"
 description = "Palestra ETL asincrona e idempotente (E, T, L) pronta per GitHub e GCP"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.130.0",
     "uvicorn>=0.32.0",
@@ -25,7 +25,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py313"
 src = ["src", "tests"]
 extend-exclude = [".claude"] # skill vendorizzate da repo esterni
 
