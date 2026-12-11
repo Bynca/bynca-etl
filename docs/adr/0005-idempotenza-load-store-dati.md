@@ -1,6 +1,6 @@
 # ADR 0005 · Persistenza dell'ETL su GCP, idempotenza e pubblicazione a delta verso Supabase
 
-Stato: **proposto** (decide la persona su #22)
+Stato: **accettato** il 2026-12-11, approvazione su #22
 Data: 2026-12-11 (prima stesura 2026-12-10; rivista con le decisioni della persona e le prove su TEST)
 Issue: #22 (decisione), #45 (archivio dei file), #46 (database), #41 (flussi schedulati per argomento)
 Dipende da: ADR 0001 (lancio, serializzazione, registro delle run)

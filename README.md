@@ -56,4 +56,4 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | [0002](docs/adr/0002-ambienti-infrastruttura-come-codice.md) | Ambienti e infrastruttura come codice | Accettato (#17) |
 | [0003](docs/adr/0003-rilascio-ci-cd.md) | Rilascio CI/CD | Accettato (#18) |
 | [0004](docs/adr/0004-osservabilita-monitoraggio.md) | Osservabilità e monitoraggio | Accettato (#19) |
-| 0005 | Idempotenza della load e store dei dati di business | Rimandata (#22) |
+| [0005](docs/adr/0005-idempotenza-load-store-dati.md) | Persistenza su GCP, idempotenza e pubblicazione a delta verso Supabase | Accettato (#22) |
