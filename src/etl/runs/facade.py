@@ -71,8 +71,6 @@ class TaskFacade:
 
         cmd = ExtractCommand(
             job_id=run_key,
-            idempotency_key=f"{run_key}:extract",
-            perimeter=req.perimeter,
             tickers=req.tickers,
             simulate_transient_error=req.simulate_transient_error,
         )

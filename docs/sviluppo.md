@@ -2,22 +2,9 @@
 
 [← README](../README.md)
 
-**Prerequisiti:** [uv](https://docs.astral.sh/uv/).
+Installazione e avvio: [Avvio rapido](../README.md#avvio-rapido). Prima di ogni push: `uv run ruff check . && uv run ruff format --check . && uv run pytest -v`.
 
-```bash
-git clone https://github.com/Bynca/bynca-etl.git && cd bynca-etl
-uv sync                       # crea .venv e installa le dipendenze
-cp .env.example .env          # configurazione locale (vedi Configurazione)
-uv run ruff check . && uv run ruff format --check .
-uv run pytest -v
-```
-
-## Avvio in locale
-
-```bash
-uv run uvicorn etl.api:app --app-dir src --reload
-curl -s localhost:8000/health
-```
+## Una run in locale
 
 Lancia una run: in locale il task gira subito, nello stesso processo (`TASK_QUEUE_BACKEND=inline`).
 
@@ -48,9 +35,10 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `TASKS_INVOKER_SA` | vuoto | Account che firma il token OIDC dei task, impostato da Terraform |
 | `TASKS_TARGET_URL` | vuoto | URL del servizio per i task; se è vuoto si usa l'host della richiesta a `/runs` |
 | `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |
-| `DATABASE_URL` | vuoto | Indirizzo Postgres, password compresa: un secret. Vuoto: database in memoria. Si salva con `tools/save_database_url.py` |
-| `CRAWL4AI_API_KEY` | vuoto | Chiave di crawl4ai: un secret, su GCP arriva da Secret Manager |
 | `LOCK_TTL_MINUTES` | `25` | Scadenza del lucchetto, maggiore del `dispatch_deadline` (20 minuti) |
+| `DATABASE_URL` | vuoto | Secret. Indirizzo Postgres, password compresa; vuoto: database in memoria. Si salva con `tools/save_database_url.py` |
+| `CRAWL4AI_API_KEY` | vuoto | Secret. Chiave di crawl4ai |
+| `GEMINI_API_KEY` | vuoto | Secret. Chiave di Gemini Decision ([sotto](#modelli-gemini-e-cache-per-il-crawler)) |
 
 **Dove va cosa:**
 
@@ -65,20 +53,28 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 
 ### Modelli Gemini e cache, per il crawler
 
-Il codice è lo stesso in locale e su Google Cloud, senza file di chiavi: cambia solo l'identità.
+Stesso codice in locale e su Google Cloud, senza file di chiavi: cambia solo l'identità.
 
-- **In locale** ti colleghi con il tuo account, una volta sola: `gcloud auth application-default login`.
-- **Su Google Cloud** si usa da solo l'account di runtime, con i permessi dati da Terraform (`infra/terraform/modelli.tf`).
-
-| Variabile | In locale | Su Google Cloud |
+| | In locale | Su Google Cloud |
 |---|---|---|
+| Identità | il tuo account, una volta: `gcloud auth application-default login` | l'account di runtime, permessi in `infra/terraform/modelli.tf` |
 | `GOOGLE_CLOUD_PROJECT` | `<PROJECT_ID>` | la imposta Terraform |
 | `GOOGLE_CLOUD_LOCATION` | `eu` | `eu`: Flash è elaborato in Europa |
 | `GOOGLE_GENAI_USE_VERTEXAI` | `true` | `true` |
 | `FIRESTORE_DATABASE` | `crawler-dev`, database di prova | `crawler` |
 | `GEMINI_API_KEY` | facoltativa, nel `.env` | secret `gemini-api-key` |
 
-La chiave serve solo a Gemini Decision, che non è ancora su Vertex AI (#64). Si crea solo nel progetto di TEST, mai in un progetto nuovo: console → API e servizi → Credenziali → Chiave API, limitata alla sola **Gemini API** e legata all'account `gemini-decision-test`, che non ha ruoli. Google chiede che le chiavi della Gemini API siano legate a un account di servizio: non usare mai quello di runtime o di Terraform, chi trovasse la chiave ne avrebbe i permessi. Poi si carica come ogni secret (sotto). `FIRESTORE_DATABASE` va passato a mano, `firestore.Client(database=...)`: senza, si scrive in `(default)`, dove sta il registro delle run.
+`FIRESTORE_DATABASE` va passato a mano, `firestore.Client(database=...)`: senza, si scrive in `(default)`, dove sta il registro delle run.
+
+**Chiave di Gemini Decision** (#64): serve solo a Decision, che non è su Vertex AI.
+
+| Regola | Perché |
+|---|---|
+| Solo nel progetto di TEST, mai in un progetto nuovo | un progetto solo da sorvegliare |
+| Console → API e servizi → Credenziali → Chiave API, limitata alla sola **Gemini API** | se esce, non apre altre API |
+| Legata all'account `gemini-decision-test`, che non ha ruoli; mai a quello di runtime o di Terraform | Google la vuole legata a un account; chi la trovasse ne avrebbe i permessi |
+| Il valore si carica come ogni secret ([sotto](#aggiungere-un-secret)) | mai in file, chat o stato di Terraform |
+| Con la fatturazione attiva la Gemini API è prepagata: a credito zero risponde 402 | i crediti li carica la persona |
 
 ### Aggiungere un secret
 

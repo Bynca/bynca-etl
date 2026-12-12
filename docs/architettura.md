@@ -53,12 +53,17 @@ flowchart LR
 | `run/<flusso>/.../<run_key>/` | pacchetto della run, il file finale scritto per ultimo | per sempre |
 | `cache/pagine_del_giorno/` | copie delle pagine lette nel giorno | 8 giorni, poi le cancella il bucket |
 
-Ogni file sovrascritto o cancellato per errore si recupera dalle versioni del bucket. Lo stato del collettore che non sta bene in un file può andare nel database Firestore `crawler`, che l'account di runtime già legge e scrive.
+| Serve | Come |
+|---|---|
+| recuperare un file sovrascritto o cancellato | versioni del bucket |
+| stato del collettore che non sta in un file | database Firestore `crawler`, già letto e scritto dall'account di runtime |
+| non scrivere due volte lo stesso documento | dall'API di Cloud Storage, `if-generation-match=0`; dalla cartella, controllare prima se il file c'è |
 
-Tre limiti, perché sotto c'è un bucket:
-- due scritture insieme sullo stesso file: vince l'ultima, senza avviso;
-- non ci va un database SQLite;
-- i file temporanei vanno in `/tmp`.
+| Limite, perché sotto c'è un bucket | Quindi |
+|---|---|
+| due scritture insieme sullo stesso file: vince l'ultima, senza avviso | un file, un solo scrittore |
+| niente lucchetti sui file | niente SQLite nell'archivio |
+| ogni scrittura è un oggetto nuovo | i file temporanei vanno in `/tmp` |
 
 **Prova in corso (#53):** i dati sono simulati (`src/etl/domain/simulation.py`) e le tabelle provvisorie (`db/prova.sql`, `db/societa.sql`) stanno in un Postgres di laboratorio. Le scelte definitive sono nell'[ADR 0005](adr/0005-idempotenza-load-store-dati.md); il lavoro è in #46.
 
