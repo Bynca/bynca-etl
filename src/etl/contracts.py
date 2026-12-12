@@ -1,12 +1,11 @@
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
 class JobCreateRequest(BaseModel):
-    perimeter: str = Field(default="egm-sample", min_length=1)
     tickers: list[str] = Field(default_factory=lambda: ["EGM1", "EGM2", "EGM3"])
     simulate_transient_error: bool = False
     simulate_load_error: bool = False  # letto dal caricamento (#53)
@@ -15,12 +14,9 @@ class JobCreateRequest(BaseModel):
 
 class ExtractCommand(BaseModel):
     job_id: str
-    idempotency_key: str
-    perimeter: str
     tickers: list[str]
     attempt: int = 1
     simulate_transient_error: bool = False
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class RawItem(BaseModel):
@@ -29,7 +25,6 @@ class RawItem(BaseModel):
     published_at: date
     raw_title: str
     raw_code: str | None = None
-    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class TransformedRecord(BaseModel):

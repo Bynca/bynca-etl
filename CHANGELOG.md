@@ -40,17 +40,17 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
 
 ### Modificato
-- Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite): non lo usava nessuno; in locale si usa `POST /runs`.
+- Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite) e i campi rimasti senza uso; in locale si usa `POST /runs`.
 - Python 3.13 ovunque: immagine Docker, CI e sviluppo in locale (`.python-version`); GitHub Actions alle versioni nuove (#48, #50).
 - Deciso dove vanno i dati: file e registro su Google, dati finali nel Supabase della webapp (ADR 0005, #22).
 - Più flussi con orari diversi, da una tabella sola (`infra/terraform/flussi.tf`); `recupero` rilancia da solo i caricamenti falliti e le run interrotte. La dashboard mostra lo stato di ogni flusso e si può filtrare su uno (#57).
 - Orari: si salva in UTC, si ragiona e si mostra in ora italiana. La dashboard dice se un guasto si è risolto da solo e perché (#53).
-- Lo Scheduler chiama `POST /runs` invece di `POST /jobs`, che resta per `docker compose`; Cloud Run ha 20 minuti di tempo massimo (#2).
+- Lo Scheduler chiama `POST /runs` invece di `POST /jobs`; Cloud Run ha 20 minuti di tempo massimo (#2).
 - Un lancio manuale dello Scheduler non occupa più lo slot successivo (evento `run.manual`); gli slot sono arrotondati al minuto (#28).
 - Una richiesta doppia è `run.duplicate`, non più `run.skipped` (#20).
 - Tutte le risorse GCP da Milano (`europe-west8`) al Belgio (`europe-west1`), dove c'è Cloud Tasks (#2).
 - Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
 
 ### Problemi noti
-- Fonti e dati simulati; la cronistoria delle run e il registro dei documenti sono ancora da fare (#46).
+- Fonti e dati simulati, finché non si collega il collettore (#41). La copia giornaliera di Firestore è da fare (#66).
 - Una run fallita manda due email, "Run fallita" ed "Errori del servizio" (#4).

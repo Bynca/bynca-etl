@@ -45,8 +45,10 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | ✅ Run in serie, senza doppioni | [ADR 0001](docs/adr/0001-coda-store-worker-gcp.md) |
 | ✅ Dashboard, 7 alert via email, errori raggruppati | [Osservabilità](docs/osservabilita.md) |
 | ✅ Dopo ogni merge, infrastruttura e applicazione si aggiornano da sole su TEST | [Ambienti e rilascio](docs/ambienti-e-rilascio.md#rilascio) |
+| ✅ Cronistoria delle run per 10 anni, archivio dei file pronto per il collettore | [Osservabilità](docs/osservabilita.md#cronistoria-delle-run), [Architettura](docs/architettura.md) |
+| 🚧 Copia giornaliera di Firestore | #66 |
+| 🚧 Fonti simulate: il collettore vero si collega dopo | #41, #68, #69 |
 | 🚧 Un solo ambiente, TEST | #8, #9 |
-| 🚧 Fonti simulate; cronistoria delle run e registro dei documenti in lavorazione | #46 |
 
 ## Decisioni
 

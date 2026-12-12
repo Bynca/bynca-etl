@@ -99,9 +99,13 @@ Lo stato di una run è nel documento Firestore `runs/<run_key>`: console → Fir
 
 Firestore tiene **l'ultimo stato** di ogni run e decide (una run per orario, lucchetto, recupero). La **storia** di ogni run e di ogni tentativo sta nel bucket di log `cronistoria-run`: gli eventi `run.*`, tenuti 10 anni (`infra/terraform/cronistoria.tf`, #71).
 
-- **Nella dashboard** `EGM Mini ETL`: la tabella "Cronistoria", un tentativo per riga, filtrabile per flusso.
-- **In SQL**: Cloud Logging → Log Analytics, vista `cronistoria-run/_AllLogs`. Il dataset BigQuery collegato `cronistoria_run` c'è, ma le query da BigQuery con un account personale le blocca la regola dell'organizzazione sulla condivisione per dominio: si usa Log Analytics. Comincia dal giorno in cui è stata creata: la storia di prima sta solo nei log normali, per 30 giorni.
-- **Costo**: pochi KB al giorno. Dentro i 50 GiB gratuiti di Logging, e le query di Log Analytics non si pagano; la conservazione oltre 30 giorni costa 0,01 $ per GiB al mese, quindi centesimi in un anno. Per questo non ha una riga nella dashboard dei costi.
+| Dove | Come |
+|---|---|
+| Dashboard `EGM Mini ETL` | tabella "Cronistoria", un tentativo per riga, filtrabile per flusso |
+| SQL | Cloud Logging → Log Analytics, vista `cronistoria-run/_AllLogs` (esempi sotto) |
+| BigQuery | il dataset collegato `cronistoria_run` c'è, ma con un account personale lo blocca la regola dell'organizzazione sulla condivisione per dominio |
+| Prima del 2026-12-12 | solo nei log normali, per 30 giorni |
+| Costo | pochi KB al giorno: dentro le quote gratuite, centesimi in un anno. Per questo non è nella dashboard dei costi |
 
 Le run di un giorno, in Log Analytics:
 
@@ -132,7 +136,7 @@ Sostituisci `<PROJECT_ID>`.
 | Cosa | Dove nella console |
 |---|---|
 | Esecuzioni dello Scheduler ed esito | Cloud Scheduler → job `etl-*` → Log |
-| Storico delle run: stato, tentativi, errori | Firestore → database `(default)` → collezione `runs` |
+| Ultimo stato di una run, tentativi, errore | Firestore → database `(default)` → collezione `runs` |
 | Cache delle risposte dei modelli | Firestore → database `crawler` |
 | Task in attesa e tentativi | Cloud Tasks → `europe-west1` → code `etl-*` |
 | Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
