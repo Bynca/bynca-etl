@@ -13,6 +13,7 @@ Alcuni agenti e skill dell'harness Claude Code sono copiati da repository pubbli
 | `skills/git-advanced-workflows` | wshobson/agents, `plugins/developer-essentials/skills/` | MIT |
 | `agents/architect-reviewer.md` | [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents), `categories/04-quality-security/` | MIT |
 | `skills/cloud-run-basics`, `cloud-logging-query-generation`, `cloud-monitoring-alert-configuration`, `cloud-trace-querying`, `google-cicd-terraform` | [google/skills](https://github.com/google/skills), `skills/cloud/` | Apache-2.0 |
+| `skills/ponytail` (versione 5.3.3, copiata il 2026-12-12) | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail), `skills/ponytail/` | MIT |
 | `skills/terraform-test` | [hashicorp/agent-skills](https://github.com/hashicorp/agent-skills), `plugins/terraform/skills/terraform-test` | MPL-2.0: il sorgente originale è disponibile al link indicato |
 
-`skills/etl-pipeline-dev` e `skills/gcp-etl-ops` sono scritte per questo progetto.
+`skills/etl-pipeline-dev`, `skills/gcp-etl-ops` e `skills/gcp-solution-architect` sono scritte per questo progetto.
