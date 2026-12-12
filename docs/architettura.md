@@ -45,7 +45,17 @@ flowchart LR
 | Dashboard e viste del database (`..._ora_italiana`) | italiana |
 | Regole di lavoro: che giorno è, se la borsa è aperta | italiana, **sempre** con `ora_italiana()` di `src/etl/orario.py`. Mai `.date()` su un orario UTC: dopo mezzanotte dà il giorno prima |
 
-**Archivio dei file:** il programma salva PDF, Markdown e JSON nella cartella `FILES_DIR`, come file normali. In locale è `./data/files`; su GCP la stessa cartella è il bucket `<PROJECT_ID>-files`, quindi i file restano anche quando l'istanza si spegne. Come organizzarli lo decide l'ADR 0005: contenuti per impronta e pacchetto per run (#67). Tre limiti, perché sotto c'è un bucket:
+**Archivio dei file:** il programma salva PDF, Markdown e JSON nella cartella `FILES_DIR`, come file normali. In locale è `./data/files`; su GCP la stessa cartella è il bucket `<PROJECT_ID>-files`, quindi i file restano anche quando l'istanza si spegne. Le cartelle le gestisce il collettore, che sa già cosa ha scaricato e non lo riscarica (ADR 0005, #67). L'infrastruttura dà la cartella e le regole di conservazione:
+
+| Cartella | Che cosa | Conservazione |
+|---|---|---|
+| `contenuti/pdf/`, `contenuti/md/` | documenti, un file per impronta SHA-256 | per sempre |
+| `run/<flusso>/.../<run_key>/` | pacchetto della run, il file finale scritto per ultimo | per sempre |
+| `cache/pagine_del_giorno/` | copie delle pagine lette nel giorno | 8 giorni, poi le cancella il bucket |
+
+Ogni file sovrascritto o cancellato per errore si recupera dalle versioni del bucket. Lo stato del collettore che non sta bene in un file può andare nel database Firestore `crawler`, che l'account di runtime già legge e scrive.
+
+Tre limiti, perché sotto c'è un bucket:
 - due scritture insieme sullo stesso file: vince l'ultima, senza avviso;
 - non ci va un database SQLite;
 - i file temporanei vanno in `/tmp`.

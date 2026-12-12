@@ -12,6 +12,28 @@ resource "google_storage_bucket" "files" {
     enabled = true
   }
 
+  # Copie delle pagine del giorno del collettore (#67): via dopo 8 giorni. Il resto non scade mai.
+  lifecycle_rule {
+    condition {
+      age            = 8
+      matches_prefix = ["cache/pagine_del_giorno/"]
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  # Con il versioning la cancellazione lascia una copia nascosta: per la cache si toglie il giorno dopo.
+  lifecycle_rule {
+    condition {
+      days_since_noncurrent_time = 1
+      matches_prefix             = ["cache/pagine_del_giorno/"]
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
   lifecycle {
     prevent_destroy = true
   }
