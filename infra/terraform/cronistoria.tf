@@ -1,5 +1,5 @@
 # Cronistoria delle run (#71): gli eventi run.* vanno anche in un bucket di log a parte, tenuto 10 anni,
-# interrogabile in SQL da Log Analytics e da BigQuery (dataset collegato). Firestore decide; qui si ricorda.
+# interrogabile in SQL da Log Analytics (dashboard e console) e da BigQuery (dataset collegato, solo identità dell'organizzazione). Firestore decide; qui si ricorda.
 # Non si toglie dal _Default: la dashboard e gli alert continuano a leggere da lì.
 
 resource "google_logging_project_bucket_config" "cronistoria" {
