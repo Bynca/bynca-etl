@@ -24,6 +24,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Campo `error_type` nei log degli errori (#5).
 
 **Infrastruttura e rilascio**
+- Chiave di Gemini Decision: Cloud Run la riceve da Secret Manager (`GEMINI_API_KEY`), legata a un account senza ruoli (#64).
 - Sicurezza: GitHub blocca i push con un secret, Dependabot propone gli aggiornamenti ogni settimana, il container non gira più come amministratore, librerie aggiornate (#44).
 - Pronti per il crawler i modelli Gemini e un database Firestore per la cache delle risposte; come collegarsi è in `docs/sviluppo.md` (#60).
 - Le chiavi dell'app stanno in Secret Manager, a partire da quella di crawl4ai; la procedura è in `docs/sviluppo.md` (#13).

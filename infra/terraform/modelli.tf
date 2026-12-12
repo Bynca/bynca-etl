@@ -1,6 +1,6 @@
 # Modelli Gemini e cache delle loro risposte, per il crawler (#60).
 # Flash passa da Vertex AI con l'account di runtime: nessuna chiave.
-# Decision non è ancora su Vertex AI: userà una chiave, nella cassaforte qui sotto (vuota, rimandata: #64).
+# Decision non è ancora su Vertex AI: usa una chiave della Gemini API, nella cassaforte qui sotto (#64).
 
 locals {
   # Gli stessi nomi del .env in locale (docs/sviluppo.md). I primi tre li legge la libreria google-genai.
@@ -22,7 +22,20 @@ resource "google_firestore_database" "crawler" {
   depends_on = [google_project_service.apis]
 }
 
-# Cassaforte vuota: il valore lo carica la persona (docs/sviluppo.md).
+# La chiave la crea la persona in console, legata a questo account e limitata alla Gemini API: fuori da
+# Terraform, perché il valore finirebbe nello stato. Account senza ruoli: chi trovasse la chiave non ha altro.
+resource "google_service_account" "gemini_decision" {
+  account_id   = "gemini-decision-test"
+  display_name = "gemini-decision-test"
+  description  = "Solo per la chiave di Gemini Decision (#64), nessun ruolo"
+}
+
+import {
+  to = google_service_account.gemini_decision
+  id = "projects/${var.project_id}/serviceAccounts/gemini-decision-test@${var.project_id}.iam.gserviceaccount.com"
+}
+
+# Cassaforte: il valore lo carica la persona (docs/sviluppo.md).
 resource "google_secret_manager_secret" "gemini_api_key" {
   secret_id = "gemini-api-key"
 

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # Secret Manager su GCP, .env in locale (#13). SecretStr: stampandolo si vede solo "***".
     crawl4ai_api_key: SecretStr = SecretStr("")
     database_url: SecretStr = SecretStr("")  # vuoto: database in memoria
+    gemini_api_key: SecretStr = SecretStr("")  # Gemini Decision (#64)
 
 
 def get_settings() -> Settings:
