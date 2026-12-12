@@ -1,11 +1,24 @@
 ---
 name: etl-pipeline-dev
-description: Sviluppa, testa e debugga la pipeline ETL (run, extract, transform, load), retry, idempotenza, registro delle run in src/etl/.
+description: Sviluppa, testa e debugga la pipeline ETL di Bynca/bynca-etl in src/etl/ (run, extract, transform, load, recupero), con idempotenza, ritentativi e registro delle run.
 ---
 
-Usa questa skill per codice in `src/etl/`, test in `tests/` e ciclo di vita delle run (`queued` -> `running` -> `completed` / `failed` / `skipped`).
+Usa questa skill per codice in `src/etl/` e test in `tests/`. Le regole d'oro della business logic stanno nel vademecum tecnico (`backend/specifiche/etl-job-idempotenza-cache.md`); le decisioni negli ADR 0001 (job) e 0005 (idempotenza e dati).
 
-- Su GCP: `src/etl/api.py` (`POST /runs`, `POST /tasks/{tipo}`), `src/etl/runs/` (`service.py` lancio ed esecuzione, `ledger.py` transizioni del registro, `facade.py` logica per `tipo`), adapter in `src/etl/adapters/` (Firestore, Cloud Tasks, versioni in memoria).
-- In locale: lo stesso `POST /runs`, con registro e coda in memoria; il task gira subito nello stesso processo.
-- Log: dentro una run `run_key` e `correlation_id` arrivano da `etl.logging.log_context`; eventi `run.*` come da ADR 0004. Se cambi un evento, aggiorna `infra/terraform/monitoring.tf` e il runbook.
-- Verifica locale sempre con `uv run ruff check .`, `uv run ruff format --check .` e `uv run pytest -v`.
+## Dove sta cosa
+
+| Parte | File |
+|---|---|
+| API | `src/etl/api.py`: `POST /runs` (lancio, con `force`), `POST /tasks/{tipo}` (chiamato da Cloud Tasks) |
+| Run | `src/etl/runs/`: `service.py` lancio, esecuzione e `recupero`; `ledger.py` transizioni; `facade.py` lavoro per `tipo` (`<flusso>` poi `<flusso>-load`); `models.py` `run_key = flusso@slot` |
+| Dominio | `src/etl/domain/`: `extract.py`, `transform.py`, `simulation.py` (dati simulati, in attesa della business logic vera) |
+| Porte e adapter | `src/etl/ports.py`; `src/etl/adapters/` (Firestore, Cloud Tasks, Postgres e versioni in memoria) |
+| Orari | `src/etl/orario.py`: si salva in UTC, giorno e ora italiani solo con `ora_italiana` |
+
+## Regole
+
+- Stati: `queued` → `running` → `completed` / `failed` / `skipped`. Stessa `run_key`, stesso risultato: l'ora viene dallo slot, mai dall'orologio.
+- Errore temporaneo → eccezione (`TransientExtractError`), Cloud Tasks ritenta; errore nei dati → `failed` con `error_type`.
+- Ogni servizio esterno dietro una porta con adapter in memoria; in locale registro e coda sono in memoria e il task gira nello stesso processo.
+- Log: dentro una run `run_key` e `correlation_id` arrivano da `etl.logging.log_context`. Eventi `run.*` come da ADR 0004: se ne cambi uno, aggiorna `infra/terraform/monitoring.tf`, `infra/terraform/sql/` e il runbook.
+- Verifica sempre: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -v`.
