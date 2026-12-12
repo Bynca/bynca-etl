@@ -76,9 +76,9 @@ Il codice è lo stesso in locale e su Google Cloud, senza file di chiavi: cambia
 | `GOOGLE_CLOUD_LOCATION` | `eu` | `eu`: Flash è elaborato in Europa |
 | `GOOGLE_GENAI_USE_VERTEXAI` | `true` | `true` |
 | `FIRESTORE_DATABASE` | `crawler-dev`, database di prova | `crawler` |
-| `GEMINI_API_KEY` | rimandata (#64) | secret `gemini-api-key`, vuoto |
+| `GEMINI_API_KEY` | facoltativa, nel `.env` | secret `gemini-api-key` |
 
-La chiave serve solo a Gemini Decision, che non è ancora su Vertex AI: è rimandata (#64). Si crea solo nel progetto di TEST, mai in un progetto nuovo. `FIRESTORE_DATABASE` va passato a mano, `firestore.Client(database=...)`: senza, si scrive in `(default)`, dove sta il registro delle run.
+La chiave serve solo a Gemini Decision, che non è ancora su Vertex AI (#64). Si crea solo nel progetto di TEST, mai in un progetto nuovo: console → API e servizi → Credenziali → Chiave API, limitata alla sola **Gemini API** e legata all'account `gemini-decision-test`, che non ha ruoli. Google chiede che le chiavi della Gemini API siano legate a un account di servizio: non usare mai quello di runtime o di Terraform, chi trovasse la chiave ne avrebbe i permessi. Poi si carica come ogni secret (sotto). `FIRESTORE_DATABASE` va passato a mano, `firestore.Client(database=...)`: senza, si scrive in `(default)`, dove sta il registro delle run.
 
 ### Aggiungere un secret
 
