@@ -1,7 +1,7 @@
 # ADR 0006 · Motore semantico di estrazione dei dati dai documenti
 
-Stato: **proposto** (decide la persona dopo gli esiti della spike 031)
-Data: 2026-12-11
+Stato: **proposto** · spike 031 conclusa il 12 dic 2026 (esiti qui sotto); decide la persona
+Data: 2026-12-11, aggiornato il 2026-12-12
 Collegati: ADR 0005 (persistenza e pubblicazione), #41 (flussi per argomento)
 
 ## Decisioni già prese (product owner, 11 dic 2026)
@@ -14,6 +14,34 @@ Collegati: ADR 0005 (persistenza e pubblicazione), #41 (flussi per argomento)
 | Osservabilità | Cloud Logging, Cloud Trace, Cloud Monitoring; etichette di Vertex AI per il costo per campo; niente Logfire |
 | Cache delle risposte | **Firestore**, come lo stato della raccolta (ADR 0005) |
 | Spike | tetto 25 $; campi capitale sociale e azioni, poi altri campi dubbi; riferimento il benchmark; criterio di accettazione qui sotto |
+| Strategia | **cascata: regole → modello decisionale → modello AI**, sempre seguita dalla verifica del codice (11 dic) |
+| Modello decisionale | due connettori, Jev e Gemini Decision, scelti in configurazione; nella spike misurato Jev (12 dic) |
+
+## Esito della spike 031 e strategia finale (12 dic 2026)
+
+**Strategia: una cascata per ogni campo** (decisione del product owner, 11 dic):
+
+1. **Regole del codice.** Se leggono un valore, vale quello: nessun modello chiamato.
+2. **Modello decisionale** (filtro): per ogni passo candidato la probabilità che parli davvero del campo; al modello AI
+   vanno solo i passi sopra la soglia **del campo**. Connettori: **Jev** (TypeSafe, oggi) e **Gemini Decision**
+   (Gemini API; non è su Vertex, quindi fuori dalla regione UE). Si sceglie in configurazione (`MOTORE_FILTRO`).
+   Se il filtro non risponde, passa tutto: un suo guasto non fa perdere dati.
+3. **Modello AI** (Gemini Flash su Vertex, `eu`, ragionamento minimo): valore e frase citata.
+4. **Sempre: verifica e norme del codice** (frase nel testo, numeri nella frase, controlli del campo; per esempio
+   «senza categorie le ordinarie sono il totale»).
+
+**Misura sul benchmark** (10 società, 137 documenti, 55 dati): regole 33 giusti (60%), modello da solo 34 (62%),
+**cascata 37–38 (67–69%)**, nessun campo peggiorato. Il modello da solo è migliore dove il dato è in prosa (contatti
+IR, revisore, azioni con categorie) e peggiore dove le regole hanno una fonte strutturata (sede legale dalla scheda di
+Borsa). Sui testi dove le regole non leggono il capitale, il modello ha il 94% di precisione (127 casi controllati);
+gli errori rimasti sono capitali di altre società senza nome nella frase. Rumore fra due esecuzioni: 4% delle letture.
+
+**Filtro (Jev):** con soglie per campo evita il 28–34% delle letture del modello AI senza perderne nessuna valida;
+sui contatti IR non filtra (soglia 0). Costo del filtro: circa l'1,7% di quello del modello AI.
+
+**Regole come dati:** espressioni, soglie ed elenchi dei controlli in YAML (`config/regole.yaml`), la logica in Python.
+
+**Costi:** 4,01 $ per tutta la spike; circa 0,0025 $ a lettura del modello AI.
 
 ## Contesto
 
