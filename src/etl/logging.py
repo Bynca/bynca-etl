@@ -46,10 +46,8 @@ class JsonFormatter(logging.Formatter):
             **(_context.get() or {}),
         }
         for field in (
-            "job_id",
             "stage",
             "attempt",
-            "idempotency_key",
             "duration_ms",
             "error",
             "error_type",

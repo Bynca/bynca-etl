@@ -46,10 +46,8 @@ def test_exception_ha_severity_error_e_stack_trace() -> None:
 
 def test_campi_extra_invariati() -> None:
     extra = {
-        "job_id": "j1",
         "stage": "extract",
         "attempt": 2,
-        "idempotency_key": "j1:extract",
         "duration_ms": 12,
         "error": "x",
         "records_count": 3,
