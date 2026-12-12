@@ -14,6 +14,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 **Dati**
 - Prova: la raccolta salva i file nell'archivio e lancia il caricamento, che scrive su Postgres. Se il database non risponde si ritenta solo il caricamento. Dati simulati (#53).
 - Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
+- Copia giornaliera dei database Firestore `(default)` e `crawler`, tenuta 7 giorni, con la procedura di ripristino nel runbook (#66).
 
 **Osservabilità**
 - Cronistoria delle run: ogni run e ogni tentativo resta 10 anni, in una tabella della dashboard e in SQL da Log Analytics (#71).
@@ -52,5 +53,5 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
 
 ### Problemi noti
-- Fonti e dati simulati, finché non si collega il collettore (#41). La copia giornaliera di Firestore è da fare (#66).
+- Fonti e dati simulati, finché non si collega il collettore (#41).
 - Una run fallita manda due email, "Run fallita" ed "Errori del servizio" (#4).

@@ -31,6 +31,8 @@ locals {
 
   # Euro negli ultimi 30 giorni, oltre le quote gratuite. Prezzi per europe-west1.
   # Manca Artifact Registry (centesimi): la sua misura conta più volte le parti comuni delle immagini.
+  # Mancano le copie di Firestore (copie.tf): Monitoring non le misura; 0,03 $ per GiB al mese su database da pochi MB
+  # fanno meno di un centesimo. Il ripristino costa 0,20 $ per GiB, una volta sola.
   eur_30_giorni = {
     "Modelli Gemini" = "sum(${replace(local.eur_gemini, "FINESTRA", "30d")})"
     # una vCPU e mezzo GiB, come in main.tf; gratis 180.000 secondi di vCPU e 360.000 GiB-secondi al mese

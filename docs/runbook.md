@@ -66,3 +66,22 @@ jsonPayload.event:"run."
 
 ## Budget
 Spesa oltre una soglia del budget (50, 90, 100% di 10 €/mese, creato dalla console, #9). Verifica in Fatturazione → Report, filtrando per servizio.
+
+## Ripristino di Firestore
+Copie giornaliere dei database `(default)` (registro delle run) e `crawler` (stato del crawler e cache), tenute 7 giorni (`infra/terraform/copie.tf`, #66). Una copia si ripristina **solo in un database nuovo**: quello in uso non si tocca.
+
+| Passo | Comando |
+|---|---|
+| 1. Trovare la copia | `gcloud firestore backups list --location=europe-west1 --project="$PROJECT_ID"` (campi `database`, `snapshotTime`, `name`) |
+| 2. Ripristinarla in un database nuovo | `gcloud firestore databases restore --source-backup=<name> --destination-database=ripristino-<aaaammgg> --project="$PROJECT_ID"` |
+| 3. Seguire l'avanzamento | `gcloud firestore operations list --database=ripristino-<aaaammgg> --project="$PROJECT_ID"` (`progressPercentage`) |
+| 4. Leggere il registro | console → Firestore → `ripristino-<aaaammgg>` → `runs`, oppure lo script qui sotto |
+| 5. Cancellare il database di prova, con il via della persona | `gcloud firestore databases delete --database=ripristino-<aaaammgg> --project="$PROJECT_ID"` |
+
+```bash
+uv run python -c "from google.cloud import firestore; c = firestore.Client(project='$PROJECT_ID', database='ripristino-<aaaammgg>'); print(sum(1 for _ in c.collection('runs').stream()), 'run')"
+```
+
+- **Quando serve davvero:** lo stato su Firestore si ricostruisce (ADR 0005, punto 8). Se il registro è rovinato, si ripristina la copia in un database nuovo, si confronta e si riportano i documenti che servono; l'app legge sempre `(default)`.
+- **Costo:** 0,20 $ per GiB ripristinato; i database di oggi pesano pochi MB.
+- **Prova fatta:** _da completare dopo la prima copia (#66, AC2): data, copia usata, durata, numero di run lette._
