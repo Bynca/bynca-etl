@@ -1,0 +1,18 @@
+WITH eventi AS (
+  SELECT timestamp, trace,
+    JSON_VALUE(json_payload.run_key) AS run_key, JSON_VALUE(json_payload.flow) AS flusso,
+    JSON_VALUE(json_payload.correlation_id) AS tentativo, JSON_VALUE(json_payload.event) AS evento,
+    SAFE_CAST(JSON_VALUE(json_payload.duration_ms) AS FLOAT64) AS durata_ms,
+    COALESCE(JSON_VALUE(json_payload.error), JSON_VALUE(json_payload.reason)) AS motivo
+  FROM `${log_view}`
+)
+SELECT FORMAT_TIMESTAMP('%d/%m %H:%M:%S', MIN(timestamp), 'Europe/Rome') AS inizio,
+  ANY_VALUE(flusso) AS flusso, run_key,
+  ARRAY_AGG(REGEXP_EXTRACT(evento, r'^run\.(\w+)$') ORDER BY timestamp DESC LIMIT 1)[OFFSET(0)] AS esito,
+  ROUND(MAX(durata_ms) / 1000, 1) AS secondi,
+  ARRAY_AGG(motivo IGNORE NULLS ORDER BY timestamp DESC LIMIT 1)[SAFE_OFFSET(0)] AS motivo,
+  tentativo, ANY_VALUE(trace) AS traccia
+FROM eventi
+WHERE IF(@flusso = '*', TRUE, REGEXP_REPLACE(IFNULL(flusso, ''), '-load$', '') = @flusso)
+GROUP BY run_key, tentativo
+ORDER BY MIN(timestamp) DESC LIMIT 200

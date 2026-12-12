@@ -3,6 +3,7 @@
 - **Stato:** accettato il 2026-12-07, approvazione su [#19](https://github.com/Bynca/bynca-etl/issues/19)
 - **Data:** 2026-12-07
 - **Modifica del 2026-12-10:** i duplicati non sono più `run.skipped` ma un evento a parte, `run.duplicate`. Un duplicato è una richiesta scartata, non un esito: lo stato della run non cambia. Come `run.skipped` avrebbe fatto scattare l'alert "Run saltate" a ogni ritentativo e contato nella metrica run che in Firestore sono `completed`. Approvato dalla persona su #20. Il runbook passa dal README a `docs/runbook.md` e le query pronte a `docs/osservabilita.md` (#5). Aggiunti anche `run.manual` (#28) e il campo dello stack trace, verificato sulla documentazione.
+- **Modifica del 2026-12-11:** cronistoria delle run (#71). Gli eventi `run.*` vanno anche in un bucket di log a parte, `cronistoria-run`, tenuto 10 anni, con Log Analytics e un dataset BigQuery collegato. Firestore resta il registro che decide; il bucket è la storia. Scelto al posto di una tabella scritta dall'ETL: nessun codice in più e i dati operativi restano su GCP.
 - **Issue:** #19 (decisione); #3, #20, #4, #5, #23 (implementazione)
 
 ## Contesto
