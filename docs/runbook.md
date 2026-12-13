@@ -76,7 +76,7 @@ Copie giornaliere dei database `(default)` (registro delle run) e `crawler` (sta
 | 2. Ripristinarla in un database nuovo | `gcloud firestore databases restore --source-backup=<name> --destination-database=ripristino-<aaaammgg> --project="$PROJECT_ID"` |
 | 3. Seguire l'avanzamento | `gcloud firestore operations list --database=ripristino-<aaaammgg> --project="$PROJECT_ID"` (`progressPercentage`) |
 | 4. Leggere il registro | console → Firestore → `ripristino-<aaaammgg>` → `runs`, oppure lo script qui sotto |
-| 5. Cancellare il database di prova, con il via della persona | `gcloud firestore databases delete --database=ripristino-<aaaammgg> --project="$PROJECT_ID"` |
+| 5. Cancellare il database di prova, con il via della persona | eredita la protezione dalla cancellazione: prima `gcloud firestore databases update --database=ripristino-<aaaammgg> --no-delete-protection --project="$PROJECT_ID"`, poi `gcloud firestore databases delete --database=ripristino-<aaaammgg> --project="$PROJECT_ID"` |
 
 ```bash
 uv run python -c "from google.cloud import firestore; c = firestore.Client(project='$PROJECT_ID', database='ripristino-<aaaammgg>'); print(sum(1 for _ in c.collection('runs').stream()), 'run')"
@@ -84,4 +84,4 @@ uv run python -c "from google.cloud import firestore; c = firestore.Client(proje
 
 - **Quando serve davvero:** lo stato su Firestore si ricostruisce (ADR 0005, punto 8). Se il registro è rovinato, si ripristina la copia in un database nuovo, si confronta e si riportano i documenti che servono; l'app legge sempre `(default)`.
 - **Costo:** 0,20 $ per GiB ripristinato; i database di oggi pesano pochi MB.
-- **Prova fatta:** 13 dic 2026, prima copia di `(default)` (fatta alle 07:35 UTC) ripristinata in `ripristino-20261213` in circa 14 minuti; lette 533 run, cioè le 539 del database in uso meno le 6 accodate dopo la copia (#66).
+- **Prova fatta:** 13 dic 2026, prima copia di `(default)` (fatta alle 07:35 UTC) ripristinata in `ripristino-20261213` in circa 14 minuti; lette 533 run, cioè le 539 del database in uso meno le 6 accodate dopo la copia; database di prova cancellato subito dopo (#66). La copia di 14 minuti è la durata da mettere in conto.
