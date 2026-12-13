@@ -59,3 +59,4 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | [0003](docs/adr/0003-rilascio-ci-cd.md) | Rilascio CI/CD | Accettato (#18) |
 | [0004](docs/adr/0004-osservabilita-monitoraggio.md) | Osservabilità e monitoraggio | Accettato (#19) |
 | [0005](docs/adr/0005-idempotenza-load-store-dati.md) | Persistenza su GCP, idempotenza e pubblicazione a delta verso Supabase | Accettato (#22) |
+| [0006](docs/adr/0006-monitoraggio-su-supabase.md) | Monitoraggio delle run su un Supabase dedicato | Accettato (#84) |
