@@ -13,6 +13,7 @@
 | [Coda che cresce](#coda-che-cresce) | I task si accumulano |
 | [Errori del servizio](#errori-del-servizio) | Cloud Run risponde 5xx |
 | [Scheduler](#scheduler) | Lo Scheduler non riesce a chiamare il servizio |
+| [Copia del monitoraggio ferma](#copia-del-monitoraggio-ferma) | L'app di monitoraggio non riceve dati nuovi |
 | [Budget](#budget) | Spesa oltre una soglia |
 
 Gli alert sono in `infra/terraform/monitoring.tf` (ADR 0004) e ogni email ha il link alla sua sezione: **se cambi un titolo, il link si rompe**. Gli alert arrivano all'indirizzo di `TF_VAR_alert_email` (mai nei file versionati). Le soglie sono nella variabile `alert_thresholds`.
@@ -63,6 +64,11 @@ jsonPayload.event:"run."
 - **Cosa significa:** lo Scheduler non riesce a chiamare `POST /runs` (log `AttemptFinished` con `severity>=ERROR`). Al massimo un'email all'ora.
 - **Come verificare:** Cloud Scheduler → job `etl-*` → Log: il campo `status` dice il motivo (per esempio `PERMISSION_DENIED`, `UNAVAILABLE`).
 - **Cosa fare:** `PERMISSION_DENIED` → manca `roles/run.invoker` al service account dello Scheduler (`terraform plan` lo mostra). `UNAVAILABLE` o 5xx → vedi "Errori del servizio". Lo slot perso si rilancia con `POST /runs` e `slot`.
+
+## Copia del monitoraggio ferma
+- **Cosa significa:** da 30 minuti nessun giro riuscito del job `egm-mini-etl-monitoraggio`, che copia il monitoraggio su Supabase ([Monitoraggio su Supabase](monitoraggio-supabase.md), ADR 0006). Le run non ne risentono: manca solo l'aggiornamento dell'app.
+- **Come verificare:** Cloud Run → Job → `egm-mini-etl-monitoraggio` → Esecuzioni e Log: gli eventi `monitoraggio.fonte` dicono quale fonte fallisce. Su Supabase, `select * from monitoraggio.sincronizzazioni;` ha `ultimo_errore` per fonte.
+- **Cosa fare:** errore di connessione o password → Supabase in pausa (piano gratuito: riattivalo dalla dashboard) o secret `monitoraggio-database-url` sbagliato (ricaricalo con `tools/save_database_url.py`). `PERMISSION_DENIED` → permessi dell'account `egm-mini-etl-monitoraggio` (`terraform plan` lo mostra). Non serve rilanciare niente: il giro dopo riparte da dove era rimasto.
 
 ## Budget
 Spesa oltre una soglia del budget (50, 90, 100% di 10 €/mese, creato dalla console, #9). Verifica in Fatturazione → Report, filtrando per servizio.

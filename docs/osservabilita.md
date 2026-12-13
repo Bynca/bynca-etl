@@ -129,6 +129,10 @@ WHERE JSON_VALUE(json_payload.event) = 'run.failed'
 GROUP BY 1, 2 ORDER BY volte DESC
 ```
 
+## App di monitoraggio su Supabase
+
+Il quadro delle run anche senza login su GCP: ogni 10 minuti un job copia eventi, stato delle run, flussi, costi, stabilità e alert su un Supabase dedicato, da cui legge l'app ([ADR 0006](adr/0006-monitoraggio-su-supabase.md)). Tabelle, viste e come accenderlo: [Monitoraggio su Supabase](monitoraggio-supabase.md). Il job conta nella voce "Cloud Run" della dashboard dei costi.
+
 ## Altri posti dove guardare
 
 Sostituisci `<PROJECT_ID>`.

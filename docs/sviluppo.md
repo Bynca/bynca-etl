@@ -37,6 +37,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `MAX_WAIT_MINUTES` | `15` | Oltre questa attesa la run diventa `skipped` |
 | `LOCK_TTL_MINUTES` | `25` | Scadenza del lucchetto, maggiore del `dispatch_deadline` (20 minuti) |
 | `DATABASE_URL` | vuoto | Secret. Indirizzo Postgres, password compresa; vuoto: database in memoria. Si salva con `tools/save_database_url.py` |
+| `MONITORAGGIO_DATABASE_URL` | vuoto | Secret, solo per il job della copia del monitoraggio: [Monitoraggio su Supabase](monitoraggio-supabase.md). Le variabili `MONITORAGGIO_*` le imposta Terraform |
 | `CRAWL4AI_API_KEY` | vuoto | Secret. Chiave di crawl4ai |
 | `GEMINI_API_KEY` | vuoto | Secret. Chiave di Gemini Decision ([sotto](#modelli-gemini-e-cache-per-il-crawler)) |
 
