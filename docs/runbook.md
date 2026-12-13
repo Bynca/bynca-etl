@@ -84,4 +84,4 @@ uv run python -c "from google.cloud import firestore; c = firestore.Client(proje
 
 - **Quando serve davvero:** lo stato su Firestore si ricostruisce (ADR 0005, punto 8). Se il registro è rovinato, si ripristina la copia in un database nuovo, si confronta e si riportano i documenti che servono; l'app legge sempre `(default)`.
 - **Costo:** 0,20 $ per GiB ripristinato; i database di oggi pesano pochi MB.
-- **Prova fatta:** _da completare dopo la prima copia (#66, AC2): data, copia usata, durata, numero di run lette._
+- **Prova fatta:** 13 dic 2026, prima copia di `(default)` (fatta alle 07:35 UTC) ripristinata in `ripristino-20261213` in circa 14 minuti; lette 533 run, cioè le 539 del database in uso meno le 6 accodate dopo la copia (#66).
