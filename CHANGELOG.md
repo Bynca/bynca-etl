@@ -17,6 +17,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Copia giornaliera dei database Firestore `(default)` e `crawler`, tenuta 7 giorni, con la procedura di ripristino nel runbook (#66).
 
 **Osservabilità**
+- Copia del monitoraggio accesa: per ora va nello schema `monitoraggio` del Supabase di laboratorio, non in un progetto dedicato (#84).
 - Copia del monitoraggio delle run su un Supabase dedicato, ogni 10 minuti, per l'app di monitoraggio: schema `db/monitoraggio.sql`, job e alert spenti finché `monitoraggio_attivo` non è `true` (#84).
 - Cronistoria delle run: ogni run e ogni tentativo resta 10 anni, in una tabella della dashboard e in SQL da Log Analytics (#71).
 - Dashboard dei costi: spesa stimata in euro, per voce e per modello Gemini; quote gratuite usate in percentuale, con il simbolo % (#62).
