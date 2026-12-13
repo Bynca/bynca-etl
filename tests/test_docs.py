@@ -25,7 +25,9 @@ def test_links_between_pages_exist():
 
 
 def test_every_alert_links_to_a_runbook_section():
-    terraform = (ROOT / "infra/terraform/monitoring.tf").read_text()
+    terraform = "".join(
+        (ROOT / "infra/terraform" / f).read_text() for f in ("monitoring.tf", "monitoraggio.tf")
+    )
     links = set(re.findall(r"\$\{var\.runbook_url\}#([\w\-]+)", terraform))
-    assert len(links) == 7
+    assert len(links) == 8
     assert links <= anchors(ROOT / "docs/runbook.md")

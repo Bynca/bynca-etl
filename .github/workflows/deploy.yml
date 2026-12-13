@@ -99,6 +99,17 @@ jobs:
           region: ${{ env.REGION }}
           image: ${{ steps.image.outputs.digest }}
 
+      # Stessa immagine per il job della copia del monitoraggio, se è acceso (monitoraggio.tf, ADR 0006).
+      - name: Aggiorna il job del monitoraggio
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          if gcloud run jobs describe egm-mini-etl-monitoraggio --region "$REGION" --format 'value(name)' >/dev/null 2>&1; then
+            gcloud run jobs update egm-mini-etl-monitoraggio --region "$REGION" --image "$DIGEST" --quiet
+          else
+            echo "Job del monitoraggio spento: niente da aggiornare."
+          fi
+
       # Il servizio è privato: per chiamarlo serve un identity token dell'account di deploy.
       - name: Token per la prova finale
         id: token

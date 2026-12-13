@@ -77,3 +77,9 @@ variable "deploy_ref" {
   default     = "refs/heads/main"
   description = "Unico ref Git che può usare l'account di deploy (test: main; prod: i tag)"
 }
+
+variable "monitoraggio_attivo" {
+  type        = bool
+  default     = false
+  description = "Copia del monitoraggio su Supabase (ADR 0006): true solo dopo aver caricato il secret monitoraggio-database-url"
+}

@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     database_url: SecretStr = SecretStr("")  # vuoto: database in memoria
     gemini_api_key: SecretStr = SecretStr("")  # Gemini Decision (#64)
 
+    # Copia del monitoraggio (ADR 0006): solo il job, mai le run. Su GCP tutto da Terraform.
+    monitoraggio_database_url: SecretStr = SecretStr("")
+    monitoraggio_cronistoria: str = ""  # vista del bucket di log cronistoria-run
+    monitoraggio_flussi: dict[str, dict[str, str]] = {}  # da flussi.tf
+    monitoraggio_costi: dict[str, str] = {}  # voce -> formula PromQL di costi.tf
+    monitoraggio_misure: dict[str, str] = {}  # misura di stabilità -> PromQL orario
+    monitoraggio_runbook: dict[str, str] = {}  # nome dell'alert -> sezione del runbook
+
 
 def get_settings() -> Settings:
     return Settings()

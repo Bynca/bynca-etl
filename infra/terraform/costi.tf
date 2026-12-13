@@ -27,7 +27,9 @@ locals {
     ]
   ]))})"
 
-  secondi_run = "sum(increase(run_googleapis_com:container_billable_instance_time{monitored_resource=\"cloud_run_revision\"}[30d]))"
+  # servizio e job della copia del monitoraggio (monitoraggio.tf): stessa vCPU e memoria, stessa quota
+  # (monitored_resource vuole un nome esatto, niente regex)
+  secondi_run = "(${join(" + ", [for r in ["cloud_run_revision", "cloud_run_job"] : "(sum(increase(run_googleapis_com:container_billable_instance_time{monitored_resource=\"${r}\"}[30d])) or vector(0))"])})"
 
   # Euro negli ultimi 30 giorni, oltre le quote gratuite. Prezzi per europe-west1.
   # Manca Artifact Registry (centesimi): la sua misura conta più volte le parti comuni delle immagini.
@@ -40,7 +42,7 @@ locals {
     # la quota gratuita vale per un database solo, (default): gli altri pagano tutto
     "Firestore (cache)"       = "(sum(increase(firestore_googleapis_com:document_read_ops_count{database_id!=\"(default)\"}[30d])) * 0.0000003 + sum(increase(firestore_googleapis_com:document_write_ops_count{database_id!=\"(default)\"}[30d])) * 0.0000009) * ${local.eur_per_usd}"
     "Cloud Storage (file)"    = "sum(last_over_time(storage_googleapis_com:storage_total_bytes{monitored_resource=\"gcs_bucket\"}[2d])) / 1073741824 * 0.02 * ${local.eur_per_usd}"
-    "Scheduler (oltre 3 job)" = "vector(${max(0, length(local.flussi) - 3) * 0.1 * local.eur_per_usd})"
+    "Scheduler (oltre 3 job)" = "vector(${max(0, length(local.flussi) + (var.monitoraggio_attivo ? 1 : 0) - 3) * 0.1 * local.eur_per_usd})"
     "Log (oltre 50 GiB)"      = "clamp_min(sum(increase(logging_googleapis_com:billing_bytes_ingested[30d])) / 1073741824 - 50, 0) * 0.5 * ${local.eur_per_usd}"
   }
 
