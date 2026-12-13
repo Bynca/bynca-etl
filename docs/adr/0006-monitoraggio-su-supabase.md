@@ -1,6 +1,6 @@
 # ADR 0006 · Monitoraggio delle run su un Supabase dedicato
 
-- **Stato:** proposto il 2026-12-13
+- **Stato:** accettato il 2026-12-13, approvazione su [#85](https://github.com/Bynca/bynca-etl/pull/85)
 - **Data:** 2026-12-13
 - **Issue:** [#84](https://github.com/Bynca/bynca-etl/issues/84)
 - **Rapporto con gli altri ADR:** completa l'[ADR 0004](0004-osservabilita-monitoraggio.md), che resta valido per log, metriche, alert e dashboard su GCP. Non tocca l'[ADR 0005](0005-idempotenza-load-store-dati.md): il Supabase della webapp non riceve dati di monitoraggio.
