@@ -36,6 +36,8 @@ Gli eventi e gli stati sono quelli di [Osservabilità](osservabilita.md#eventi-d
 
 ## Accenderlo (la persona, una volta)
 
+**Oggi** la copia scrive nello schema `monitoraggio` del Supabase di laboratorio (`mini-etl`), non in un progetto dedicato: scelta provvisoria, gli utenti con login di quel progetto vedono anche il monitoraggio. Per spostarla basta rifare i passi 1-5 sul progetto nuovo.
+
 | Passo | Come |
 |---|---|
 | 1. Progetto Supabase nuovo | Nella tua organizzazione, regione UE, piano gratuito. Non quello della webapp |
