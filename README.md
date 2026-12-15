@@ -61,4 +61,5 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | [0004](docs/adr/0004-osservabilita-monitoraggio.md) | Osservabilità e monitoraggio | Accettato (#19) |
 | [0005](docs/adr/0005-idempotenza-load-store-dati.md) | Persistenza su GCP, idempotenza e pubblicazione a delta verso Supabase | Accettato (#22) |
 | [0006](docs/adr/0006-monitoraggio-su-supabase.md) | Monitoraggio delle run su un Supabase dedicato | Accettato (#84) |
+| [0007](docs/adr/0007-collettore-contratto-portabilita.md) | Collettore in un repo dedicato, con un contratto che non dipende dal cloud | Proposto (#88) |
 | [0008](docs/adr/0008-controllo-e-curator.md) | Dashboard di controllo e agente curator, in locale e slegati dal cloud | Proposto (#90) |
