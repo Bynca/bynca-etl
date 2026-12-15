@@ -56,7 +56,7 @@ flowchart LR
 | Serve | Come |
 |---|---|
 | recuperare un file sovrascritto o cancellato | versioni del bucket |
-| stato del collettore che non sta in un file | database Firestore `crawler`, già letto e scritto dall'account di runtime |
+| stato del collettore fra una run e l'altra | file nella cartella, non il database Firestore `crawler` ([ADR 0007](adr/0007-collettore-contratto-portabilita.md)) |
 | non scrivere due volte lo stesso documento | dall'API di Cloud Storage, `if-generation-match=0`; dalla cartella, controllare prima se il file c'è |
 
 | Limite, perché sotto c'è un bucket | Quindi |
