@@ -3,7 +3,7 @@
 - **Stato:** proposto il 2026-12-15
 - **Data:** 2026-12-15
 - **Issue:** [#88](https://github.com/Bynca/bynca-etl/issues/88)
-- **Rapporto con gli altri ADR:** completa l'[ADR 0005](0005-idempotenza-load-store-dati.md) (raccolta e caricamento separati, archivio come cartella), che resta valido. Non tocca l'[ADR 0001](0001-coda-store-worker-gcp.md): lancio, coda e registro delle run restano quelli.
+- **Rapporto con gli altri ADR:** completa l'[ADR 0005](0005-idempotenza-load-store-dati.md) (raccolta e caricamento separati, archivio come cartella), che resta valido, tranne in un punto: lo stato della raccolta fra le run (`raccolta_documenti`, `raccolta_siti_ir`, `raccolta_decisioni`, §6 e §7 dell'ADR 0005) sta in file nella cartella, non su Firestore. `runs`, `pubblicato` e `lotti` restano su Firestore come dice l'ADR 0005. Non tocca l'[ADR 0001](0001-coda-store-worker-gcp.md): lancio, coda e registro delle run restano quelli.
 
 ## In breve
 
