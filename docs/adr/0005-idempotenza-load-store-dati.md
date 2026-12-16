@@ -4,6 +4,7 @@ Stato: **accettato** il 2026-12-11, approvazione su #22
 Data: 2026-12-11 (prima stesura 2026-12-10; rivista con le decisioni della persona e le prove su TEST)
 Issue: #22 (decisione), #45 (archivio dei file), #46 (database), #41 (flussi schedulati per argomento)
 Dipende da: ADR 0001 (lancio, serializzazione, registro delle run)
+Aggiornato da: [ADR 0007](0007-collettore-contratto-portabilita.md) per lo stato della raccolta (§6 `raccolta_*` e §7 cache delle decisioni): sta in file nella cartella, non su Firestore
 
 ## In breve
 
