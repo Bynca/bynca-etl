@@ -29,6 +29,28 @@ jobs:
       - name: Run unit and integration tests
         run: uv run pytest -v
 
+  sql:
+    # gli script di db/ sono idempotenti e aggiornano uno schema già creato senza alter a parte (#101)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17 # come il Supabase di monitoraggio
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # serve origin/main per provare l'aggiornamento
+
+      - name: Da zero, rieseguiti e aggiornati da main
+        run: >-
+          tools/prova_sql.sh --da origin/main postgresql://postgres:postgres@localhost:5432/postgres
+          db/monitoraggio.sql db/prova.sql db/societa.sql
+
   docker-build:
     runs-on: ubuntu-latest
     needs: test

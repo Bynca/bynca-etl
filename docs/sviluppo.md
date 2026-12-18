@@ -18,6 +18,21 @@ Ripetendo la stessa richiesta ottieni `"enqueued": false`: è lo stesso slot, qu
 
 **Lanci manuali su GCP:** usa `POST /runs` con `slot` o `force`. "Forza esecuzione" dello Scheduler (`gcloud scheduler jobs run`) va bene per una prova: la run prende l'ora attuale come slot e non occupa lo slot programmato successivo.
 
+## Script SQL
+
+Gli script in `db/` sono idempotenti: si rieseguono interi, sia per installare sia per aggiornare ([Aggiornare lo schema](monitoraggio-supabase.md#aggiornare-lo-schema)). Una colonna nuova si aggiunge in due punti:
+- nel `create table if not exists`;
+- in un `alter table ... add column if not exists`, per i database già creati.
+
+Prima della PR provali su un Postgres usa e getta, come fa la CI:
+
+```bash
+docker run -d --rm --name pg-prova -e POSTGRES_PASSWORD=postgres -p 55432:5432 postgres:17
+tools/prova_sql.sh --da origin/main postgresql://postgres:postgres@localhost:55432/postgres \
+  db/monitoraggio.sql db/prova.sql db/societa.sql
+docker stop pg-prova
+```
+
 ## Configurazione
 
 Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud Run dalla definizione del servizio in Terraform.
