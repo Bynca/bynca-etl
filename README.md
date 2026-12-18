@@ -47,7 +47,8 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | ✅ Dashboard, 7 alert via email, errori raggruppati | [Osservabilità](docs/osservabilita.md) |
 | ✅ Dopo ogni merge, infrastruttura e applicazione si aggiornano da sole su TEST | [Ambienti e rilascio](docs/ambienti-e-rilascio.md#rilascio) |
 | ✅ Cronistoria delle run per 10 anni, archivio dei file pronto per il collettore | [Osservabilità](docs/osservabilita.md#cronistoria-delle-run), [Architettura](docs/architettura.md) |
-| 🚧 Copia giornaliera di Firestore | #66 |
+| ✅ Copia giornaliera di Firestore, ripristino provato | [Runbook](docs/runbook.md#ripristino-di-firestore) |
+| ✅ Stato delle run su Supabase ogni 10 minuti, anche senza login su GCP | [Monitoraggio su Supabase](docs/monitoraggio-supabase.md) |
 | 🚧 Fonti simulate: il collettore vero si collega dopo | #41, #68, #69 |
 | 🚧 Un solo ambiente, TEST | #8, #9 |
 
