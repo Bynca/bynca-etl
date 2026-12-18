@@ -2,6 +2,8 @@
 -- Va nel progetto Supabase DEDICATO al monitoraggio, non in quello della webapp: a mano nell'SQL Editor.
 -- Lo scrive solo il job egm-mini-etl-monitoraggio, ogni 10 minuti; l'app legge le viste.
 -- Significato dei campi: docs/monitoraggio-supabase.md.
+-- Unico script dello schema: ogni modifica si fa qui, così un ambiente nuovo (PROD) nasce con un solo passo.
+-- Su un ambiente già creato la PR indica gli `alter` da eseguire a mano.
 -- Per buttare tutto: drop schema monitoraggio cascade; drop role monitoraggio_scrittore;
 
 create schema monitoraggio;

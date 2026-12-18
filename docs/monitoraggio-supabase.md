@@ -42,7 +42,6 @@ Gli eventi e gli stati sono quelli di [Osservabilità](osservabilita.md#eventi-d
 |---|---|
 | 1. Progetto Supabase nuovo | Nella tua organizzazione, regione UE, piano gratuito. Non quello della webapp |
 | 2. Schema | SQL Editor → incolla ed esegui [`db/monitoraggio.sql`](../db/monitoraggio.sql) |
-| 2b. Schema creato prima del 18/12/2026 | SQL Editor → esegui [`db/monitoraggio-0095.sql`](../db/monitoraggio-0095.sql), prima del rilascio che lo richiede (#95) |
 | 3. Password del ruolo che scrive | SQL Editor: `alter role monitoraggio_scrittore with password '...';` con una password generata, senza salvarla altrove |
 | 4. Esporre lo schema all'app | Project Settings → Data API → Exposed schemas: aggiungi `monitoraggio` |
 | 5. Secret | Connect → Session pooler: copia l'indirizzo, cambia `postgres.` in `monitoraggio_scrittore.` e lancia `uv run python tools/save_database_url.py '<indirizzo>' monitoraggio-database-url` (chiede la password in una finestra) |
