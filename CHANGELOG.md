@@ -28,6 +28,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Gli eventi `run.*` e la tabella `monitoraggio.eventi` dicono da dove vengono (`origine`) e quale comando girava (`comando`), per il curator di `bynca-controllo` (#95).
 
 **Infrastruttura e rilascio**
+- Script SQL idempotenti: installare o aggiornare uno schema vuol dire rieseguire lo script intero, senza `alter` a parte; la CI lo prova da zero e da `main` (#101).
 - Archivio pronto per il collettore: le copie delle pagine del giorno si cancellano dopo 8 giorni, il resto resta (#67).
 - Chiave di Gemini Decision: Cloud Run la riceve da Secret Manager (`GEMINI_API_KEY`), legata a un account senza ruoli (#64).
 - Sicurezza: GitHub blocca i push con un secret, Dependabot propone gli aggiornamenti ogni settimana, il container non gira più come amministratore, librerie aggiornate (#44).

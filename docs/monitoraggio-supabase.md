@@ -41,7 +41,7 @@ Gli eventi e gli stati sono quelli di [Osservabilità](osservabilita.md#eventi-d
 | Passo | Come |
 |---|---|
 | 1. Progetto Supabase nuovo | Nella tua organizzazione, regione UE, piano gratuito. Non quello della webapp |
-| 2. Schema | SQL Editor → incolla ed esegui [`db/monitoraggio.sql`](../db/monitoraggio.sql) |
+| 2. Schema | SQL Editor → incolla ed esegui tutto [`db/monitoraggio.sql`](../db/monitoraggio.sql), oppure da terminale come in [Aggiornare lo schema](#aggiornare-lo-schema) |
 | 3. Password del ruolo che scrive | SQL Editor: `alter role monitoraggio_scrittore with password '...';` con una password generata, senza salvarla altrove |
 | 4. Esporre lo schema all'app | Project Settings → Data API → Exposed schemas: aggiungi `monitoraggio` |
 | 5. Secret | Connect → Session pooler: copia l'indirizzo, cambia `postgres.` in `monitoraggio_scrittore.` e lancia `uv run python tools/save_database_url.py '<indirizzo>' monitoraggio-database-url` (chiede la password in una finestra) |
@@ -49,6 +49,33 @@ Gli eventi e gli stati sono quelli di [Osservabilità](osservabilita.md#eventi-d
 | 7. Verificare | Dopo 10-20 minuti `select * from monitoraggio.sincronizzazioni;` mostra un giro riuscito per ogni fonte |
 
 Per spegnerlo: `monitoraggio_attivo = false`. Le run non ne risentono e tutto si ricostruisce da GCP, nei limiti della conservazione dei log e delle metriche. Se la copia si ferma arriva l'alert [Copia del monitoraggio ferma](runbook.md#copia-del-monitoraggio-ferma).
+
+## Aggiornare lo schema
+
+`db/monitoraggio.sql` è l'unico script dello schema, ed è **idempotente**:
+- su un database vuoto crea tutto;
+- su uno già creato aggiunge solo quello che manca: colonne, indici, viste, ruoli, permessi e policy.
+
+Per questo non ci sono `alter` da eseguire a parte: installazione da zero e aggiornamento sono lo stesso passo.
+
+Dopo il merge di una PR che cambia lo script, rieseguilo intero in uno di questi due modi:
+- **SQL Editor:** incolla tutto il file ed esegui;
+- **da terminale:** lo esegui in una sola transazione. `psql` ti chiede la password e non la salva. `<ref>` è in Connect → Session pooler.
+
+```bash
+psql "postgresql://postgres.<ref>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require" \
+  -X -v ON_ERROR_STOP=1 -1 -f db/monitoraggio.sql
+```
+
+- Se qualcosa va storto, la transazione si annulla e lo schema resta com'era.
+- Riesegui poi `db/lettore.sql` di [`bynca-controllo`](https://github.com/Bynca/bynca-controllo), anch'esso idempotente, così il ruolo in sola lettura vede anche le tabelle nuove.
+- Una modifica che cancella dati, colonne o tabelle non va nello script: la PR la descrive e la esegue la persona.
+
+**Prova automatica:** il job `sql` della CI usa [`tools/prova_sql.sh`](../tools/prova_sql.sh) su un Postgres vuoto e controlla due cose:
+- lo script si può eseguire due volte senza cambiare niente;
+- partire dallo script di `main` e applicare quello nuovo dà lo stesso schema di un'installazione da zero.
+
+Se manca un `add column if not exists`, la CI è rossa.
 
 ## Come funziona
 

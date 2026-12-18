@@ -1,9 +1,9 @@
 -- Tabelle provvisorie della prova #53, create a mano nell'SQL Editor di Supabase.
--- Lo schema "prova" non è esposto dalle API pubbliche. Per buttare tutto: drop schema prova cascade;
+-- Idempotente: si può rieseguire. Lo schema "prova" non è esposto dalle API pubbliche. Per buttare tutto: drop schema prova cascade;
 
-create schema prova;
+create schema if not exists prova;
 
-create table prova.comunicati (
+create table if not exists prova.comunicati (
   dedup_key          text primary key,
   ticker             text not null,
   published_at       date not null,
@@ -14,7 +14,7 @@ create table prova.comunicati (
   created_at         timestamptz not null default now()
 );
 
-create table prova.prezzi (
+create table if not exists prova.prezzi (
   ticker  text not null,
   slot    timestamptz not null,
   prezzo  numeric(12, 4) not null,
@@ -26,12 +26,12 @@ alter table prova.comunicati enable row level security;
 alter table prova.prezzi enable row level security;
 
 -- Le stesse tabelle con l'ora italiana: sono queste da guardare. Gli orari salvati restano in UTC.
-create view prova.prezzi_ora_italiana with (security_invoker = true) as
+create or replace view prova.prezzi_ora_italiana with (security_invoker = true) as
 select slot at time zone 'Europe/Rome' as ora_italiana, ticker, prezzo, run_key
 from prova.prezzi
 order by slot desc, ticker;
 
-create view prova.comunicati_ora_italiana with (security_invoker = true) as
+create or replace view prova.comunicati_ora_italiana with (security_invoker = true) as
 select created_at at time zone 'Europe/Rome' as visto_alle, ticker, published_at, title, run_key
 from prova.comunicati
 order by created_at desc, ticker;
