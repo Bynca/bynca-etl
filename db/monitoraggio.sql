@@ -17,6 +17,8 @@ create table monitoraggio.eventi (
   durata_ms  double precision,
   error_type text,
   motivo     text,                      -- reason dell'evento, al massimo 200 caratteri
+  origine    text,                      -- etl o collettore; vuoto negli eventi prima del 18/12/2026 (#95)
+  comando    text,                      -- comando del collettore, o flusso dell'ETL (#95)
   copiato    timestamptz not null       -- il giro della copia che l'ha scritto
 );
 create index on monitoraggio.eventi (ora);

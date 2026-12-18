@@ -177,6 +177,8 @@ def test_dai_log_escono_solo_i_campi_previsti_con_il_motivo_tagliato():
             "event": "run.failed",
             "run_key": "prezzi-1",
             "flow": "prezzi",
+            "origine": "etl",
+            "comando": "prezzi",
             "error": "testo integrale",
             "exception": "Traceback ...",
             "reason": "r" * 500,
@@ -192,6 +194,7 @@ def test_dai_log_escono_solo_i_campi_previsti_con_il_motivo_tagliato():
     assert http.corpi[1]["pageToken"] == "t"
     assert righe[0]["ora"] == datetime(2026, 12, 13, 10, 0, 0, 123456, tzinfo=UTC)
     assert len(righe[0]["motivo"]) == TESTO_MAX
+    assert (righe[0]["origine"], righe[0]["comando"]) == ("etl", "prezzi")
     assert "testo integrale" not in str(righe) and "Traceback" not in str(righe)
 
 

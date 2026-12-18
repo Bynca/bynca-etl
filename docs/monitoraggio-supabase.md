@@ -20,7 +20,7 @@ Per il troubleshooting restano le dashboard e i log di GCP ([Osservabilità](oss
 
 | Tabella | Una riga per | Campi |
 |---|---|---|
-| `eventi` | evento `run.*` della cronistoria | `ora`, `run_key`, `flusso`, `evento`, `tentativo`, `durata_ms`, `error_type`, `motivo` |
+| `eventi` | evento `run.*` della cronistoria | `ora`, `run_key`, `flusso`, `evento`, `tentativo`, `durata_ms`, `error_type`, `motivo`, `origine`, `comando` (vuoti negli eventi prima del 18/12/2026) |
 | `run` | run, con l'ultimo stato | `flusso`, `slot`, `stato`, `tentativi`, `in_coda`, `iniziata`, `finita`, `durata_ms`, `ultimo_errore` |
 | `flussi` | flusso, anche quelli tolti (`attivo` falso) | `orario` (cron, ora italiana), `descrizione`, `attivo` |
 | `costi_giorno` | giorno italiano e voce | `euro_30_giorni`: la stima della [dashboard dei costi](osservabilita.md#dashboard-dei-costi) quel giorno, cioè la spesa dei 30 giorni prima |
@@ -42,6 +42,7 @@ Gli eventi e gli stati sono quelli di [Osservabilità](osservabilita.md#eventi-d
 |---|---|
 | 1. Progetto Supabase nuovo | Nella tua organizzazione, regione UE, piano gratuito. Non quello della webapp |
 | 2. Schema | SQL Editor → incolla ed esegui [`db/monitoraggio.sql`](../db/monitoraggio.sql) |
+| 2b. Schema creato prima del 18/12/2026 | SQL Editor → esegui [`db/monitoraggio-0095.sql`](../db/monitoraggio-0095.sql), prima del rilascio che lo richiede (#95) |
 | 3. Password del ruolo che scrive | SQL Editor: `alter role monitoraggio_scrittore with password '...';` con una password generata, senza salvarla altrove |
 | 4. Esporre lo schema all'app | Project Settings → Data API → Exposed schemas: aggiungi `monitoraggio` |
 | 5. Secret | Connect → Session pooler: copia l'indirizzo, cambia `postgres.` in `monitoraggio_scrittore.` e lancia `uv run python tools/save_database_url.py '<indirizzo>' monitoraggio-database-url` (chiede la password in una finestra) |

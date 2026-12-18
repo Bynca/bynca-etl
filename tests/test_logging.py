@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from etl.logging import JsonFormatter
+from etl.logging import JsonFormatter, log_context
 
 
 def _format(record: logging.LogRecord) -> dict:
@@ -88,3 +88,18 @@ def test_trace_field(header, expected) -> None:
 
     assert trace_field(header, "prj") == expected
     assert trace_field(header, "") is None
+
+
+def test_gli_eventi_run_dicono_origine_e_comando_dal_contesto() -> None:
+    with log_context(run_key="prezzi@x", flow="prezzi"):
+        evento = _format(_record(logging.INFO, event="run.completed"))
+        altro = _format(_record(logging.INFO, stage="load"))
+    assert (evento["origine"], evento["comando"]) == ("etl", "prezzi")
+    assert "origine" not in altro and "comando" not in altro
+
+
+def test_origine_e_comando_espliciti_non_si_sovrascrivono() -> None:
+    payload = _format(
+        _record(logging.INFO, event="run.failed", flow="x", origine="collettore", comando="scarica")
+    )
+    assert (payload["origine"], payload["comando"]) == ("collettore", "scarica")

@@ -59,10 +59,17 @@ class JsonFormatter(logging.Formatter):
             "correlation_id",
             "forced",
             "reason",
+            "origine",
+            "comando",
         ):
             value = getattr(record, field, None)
             if value is not None:
                 payload[field] = value
+        if str(payload.get("event", "")).startswith("run."):
+            # per il curator (ADR 0008): da dove viene l'evento e quale comando girava (#95)
+            payload.setdefault("origine", "etl")
+            if "flow" in payload:
+                payload.setdefault("comando", payload["flow"])
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False)
