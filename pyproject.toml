@@ -37,4 +37,4 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.uv.sources]
-bynca-collettore = { git = "https://github.com/Bynca/bynca-collettore", branch = "feat/run-key-etl" }
+bynca-collettore = { git = "https://github.com/Bynca/bynca-collettore", branch = "main" }
