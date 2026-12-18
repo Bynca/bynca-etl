@@ -42,6 +42,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - `main` protetto: si entra solo con una PR e la CI verde (#12).
 
 **Documentazione**
+- README: la web app `bynca-fe` nella mappa dei repository (#103).
 - README breve, una pagina per argomento in `docs/` e `CONTRIBUTING.md` (#5, #23).
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
 - README aggiornato con la copia di Firestore e il monitoraggio su Supabase attivi; nel runbook come chiudere un alert rimasto aperto dopo un fermo lungo (#66, #84).
