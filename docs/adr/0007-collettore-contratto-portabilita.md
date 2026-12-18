@@ -82,7 +82,7 @@ flowchart LR
 
 - Il collettore si prova tutto in locale, con una cartella temporanea, senza GCP né Supabase.
 - La business logic resta privata; `bynca-etl` resta pubblico.
-- La CI di `bynca-etl` ha bisogno di un token in sola lettura per installare il repo privato (da creare quando si collega, issue successiva).
+- La CI di `bynca-etl` ha bisogno di una credenziale in sola lettura per installare il repo privato: versioni e accesso con deploy key sono decisi nell'[ADR 0009](0009-versioni-collettore.md).
 - Il database Firestore `crawler` (#60) non serve più al collettore: si decide se toglierlo quando il collettore è collegato.
 - Il repo privato di un'organizzazione gratuita non ha la protezione del ramo `main`: lì si lavora per PR per regola, non per obbligo tecnico.
 
