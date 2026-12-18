@@ -41,6 +41,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 **Documentazione**
 - README breve, una pagina per argomento in `docs/` e `CONTRIBUTING.md` (#5, #23).
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
+- README aggiornato con la copia di Firestore e il monitoraggio su Supabase attivi; nel runbook come chiudere un alert rimasto aperto dopo un fermo lungo (#66, #84).
 
 ### Modificato
 - Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite) e i campi rimasti senza uso; in locale si usa `POST /runs`.
