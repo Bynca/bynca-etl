@@ -41,6 +41,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 **Documentazione**
 - README breve, una pagina per argomento in `docs/` e `CONTRIBUTING.md` (#5, #23).
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
+- README aggiornato con la copia di Firestore e il monitoraggio su Supabase attivi; nel runbook come chiudere un alert rimasto aperto dopo un fermo lungo (#66, #84).
 
 ### Modificato
 - Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite) e i campi rimasti senza uso; in locale si usa `POST /runs`.
@@ -53,6 +54,9 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Una richiesta doppia è `run.duplicate`, non più `run.skipped` (#20).
 - Tutte le risorse GCP da Milano (`europe-west8`) al Belgio (`europe-west1`), dove c'è Cloud Tasks (#2).
 - Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
+
+### Corretto
+- La copia del monitoraggio legge di nuovo costi, stabilità e alert da Cloud Monitoring, che prima rispondeva 403 per un'autorizzazione mancante (#84).
 
 ### Problemi noti
 - Fonti e dati simulati, finché non si collega il collettore (#41).

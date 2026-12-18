@@ -48,6 +48,7 @@ jsonPayload.event:"run."
 - **Cosa significa:** nessun `run.completed` per 60 minuti. `recupero` gira ogni mezz'ora, anche di notte: se manca anche lui, è fermo tutto. Copre i guasti che non producono errori: Scheduler in pausa, servizio rotto, permessi persi.
 - **Come verificare:** Cloud Scheduler → job `etl-*`: stato (attivo o in pausa) e ultimi tentativi. Poi i log del servizio: arrivano le `POST /runs`? Ci sono `run.duplicate` o errori?
 - **Cosa fare:** se lo Scheduler è in pausa, `gcloud scheduler jobs resume etl-<flusso> --location europe-west1`. Se il servizio risponde 403, controlla `roles/run.invoker` dei service account dello Scheduler e dei task. Gli slot persi si rilanciano con `POST /runs` e `slot`.
+- **Se le run sono ripartite ma l'incidente resta aperto** (è successo dopo un fermo di alcuni giorni dell'account GCP): controlla che `run.completed` arrivi di nuovo, poi chiudilo a mano da Monitoring → Alerting → incidente → *Close incident*. Se si riapre con le run che riescono, il problema è vero.
 
 ## Coda che cresce
 - **Cosa significa:** più di 2 task in una coda `etl-*` per 30 minuti: i lanci arrivano più in fretta di quanto le run finiscano.
