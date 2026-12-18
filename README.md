@@ -50,7 +50,7 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | ✅ Cronistoria delle run per 10 anni, archivio dei file pronto per il collettore | [Osservabilità](docs/osservabilita.md#cronistoria-delle-run), [Architettura](docs/architettura.md) |
 | ✅ Copia giornaliera di Firestore, ripristino provato | [Runbook](docs/runbook.md#ripristino-di-firestore) |
 | ✅ Stato delle run su Supabase ogni 10 minuti, anche senza login su GCP | [Monitoraggio su Supabase](docs/monitoraggio-supabase.md) |
-| 🚧 Fonti simulate: il collettore vero sta in [bynca-collettore](https://github.com/Bynca/bynca-collettore) e si collega dopo | [ADR 0007](docs/adr/0007-collettore-contratto-portabilita.md), #88, #41, #68, #69 |
+| 🚧 Collettore collegato: `main` raccoglie con [bynca-collettore](https://github.com/Bynca/bynca-collettore) (comando di prova), gli altri flussi sono ancora simulati | [ADR 0007](docs/adr/0007-collettore-contratto-portabilita.md), [Sviluppo](docs/sviluppo.md#il-collettore), #98, #41, #68, #69 |
 | 🚧 Un solo ambiente, TEST | #8, #9 |
 
 ## Decisioni

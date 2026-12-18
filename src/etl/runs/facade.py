@@ -1,10 +1,15 @@
 """Facade dei task: instrada per `tipo` verso la logica di business."""
 
+import hashlib
 import logging
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from collettore import Esito, Richiesta, esegui
+from collettore.errori import ErroreCollettore, ErroreTemporaneo
 
 from etl.contracts import Collected, ExtractCommand, JobCreateRequest
 from etl.domain.extract import TransientExtractError
@@ -14,6 +19,9 @@ from etl.ports import DatabasePort
 logger = logging.getLogger("etl.runs.facade")
 
 LOAD = "-load"  # il caricamento di un flusso si chiama <flusso>-load
+
+# Flussi che raccolgono con un comando di bynca-collettore (ADR 0007, #98); gli altri sono simulati.
+COMANDI_COLLETTORE = {"main": "prova"}
 
 # PDF valido e vuoto: serve solo a provare che l'archivio conserva file binari.
 EMPTY_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
@@ -35,10 +43,12 @@ class TaskFacade:
         database: DatabasePort,
         max_retries: int = 3,
         flows: Iterable[str] = (),
+        comandi: Mapping[str, str] | None = None,
     ) -> None:
         self.files_dir, self.database = Path(files_dir), database
         self.max_retries = max_retries
         self._flows = {"main", *flows}
+        self.comandi = dict(comandi or {})
 
     def supports(self, tipo: str) -> bool:
         return tipo.removesuffix(LOAD) in self._flows
@@ -49,10 +59,59 @@ class TaskFacade:
         """Esegue il task. Restituisce il flusso da lanciare dopo, se c'è."""
         if not self.supports(tipo):
             raise UnknownTaskType(tipo)
+        comando = self.comandi.get(tipo.removesuffix(LOAD))
         if tipo.endswith(LOAD):
+            if comando:
+                return self._controlla_manifest(comando, run_key)
             return self._load(run_key, params)
-        self._collect(run_key, params)
+        if comando:
+            self._raccogli(comando, run_key, correlation_id)
+        else:
+            self._collect(run_key, params)
         return tipo + LOAD
+
+    def campi_log(self, flow: str) -> dict[str, str]:
+        """Origine e comando degli eventi `run.*` di una raccolta del collettore (#95, #98)."""
+        comando = self.comandi.get(flow)
+        # sempre esplicito: un lancio fatto dentro un'altra run non eredita il suo contesto
+        return (
+            {"origine": "collettore", "comando": comando}
+            if comando
+            else {"origine": "etl", "comando": flow}
+        )
+
+    def _raccogli(self, comando: str, run_key: str, correlation_id: str) -> None:
+        self._folder(run_key)  # valida la run_key prima di farne una cartella
+        slot = datetime.fromisoformat(run_key.split("@", 1)[1])  # run_key = <flusso>@<slot>
+        richiesta = Richiesta(
+            run_key=run_key, correlation_id=correlation_id, comando=comando, slot=slot
+        )
+        try:
+            esito = esegui(richiesta, self.files_dir)
+        except ErroreCollettore as errore:
+            # ADR 0007 §9: si ritenta solo un errore temporaneo, e lo fa la coda
+            errore.retry = isinstance(errore, ErroreTemporaneo)
+            raise
+        logger.info(
+            "Raccolta del collettore salvata",
+            extra={"stage": "extract", "records_count": len(esito.file)},
+        )
+
+    def _controlla_manifest(self, comando: str, run_key: str) -> None:
+        """Inizio della #68: il caricamento legge il manifest e controlla file e impronte."""
+        raccolta = self._folder(run_key.replace(f"{LOAD}@", "@", 1)).name
+        manifest = self.files_dir / "run" / comando / raccolta / "manifest.json"
+        esito = Esito.model_validate_json(manifest.read_bytes())
+        for file in esito.file:
+            if (
+                hashlib.sha256((self.files_dir / file.percorso).read_bytes()).hexdigest()
+                != file.sha256
+            ):
+                raise ValueError(f"impronta diversa da quella del manifest: {file.percorso}")
+        logger.info(
+            "Manifest del collettore controllato",
+            extra={"stage": "load", "records_count": len(esito.file)},
+        )
 
     def _folder(self, run_key: str) -> Path:
         # la run_key diventa una cartella: solo i caratteri previsti, niente "/" o ".."

@@ -85,9 +85,11 @@ jobs:
 
       - name: Build e push immagine
         id: image
+        env:
+          COLLETTORE_TOKEN: ${{ secrets.COLLETTORE_TOKEN }}
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-          docker build -t "${IMAGE}:${SHA}" .
+          docker build --secret id=github_token,env=COLLETTORE_TOKEN -t "${IMAGE}:${SHA}" .
           docker push "${IMAGE}:${SHA}"
           echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${SHA}")" >> "$GITHUB_OUTPUT"
 

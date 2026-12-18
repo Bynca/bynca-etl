@@ -13,7 +13,7 @@ from etl.adapters.taskqueue_memory import InMemoryTaskQueue
 from etl.config import get_settings
 from etl.logging import TRACE_FIELD, configure_logging, log_context, trace_field
 from etl.ports import DatabasePort
-from etl.runs.facade import TaskFacade
+from etl.runs.facade import COMANDI_COLLETTORE, TaskFacade
 from etl.runs.models import TaskPayload
 from etl.runs.service import RunService
 
@@ -65,6 +65,7 @@ def _build_run_service() -> RunService:
             _build_database(),
             max_retries=settings.max_retries,
             flows=[f.strip() for f in settings.flows.split(",") if f.strip()],
+            comandi=COMANDI_COLLETTORE,
         ),
         max_wait=timedelta(minutes=settings.max_wait_minutes),
         lock_ttl=timedelta(minutes=settings.lock_ttl_minutes),
@@ -145,6 +146,7 @@ def run_task(tipo: str, payload: TaskPayload, request: Request) -> JSONResponse:
         raise HTTPException(404, f"Tipo di task sconosciuto: {tipo}")
     result = service.execute(payload, _target(request))
     body = {"run_key": result.run_key, "outcome": result.outcome, "error": result.error}
-    # 500 sui fallimenti: Cloud Tasks ritenta secondo la configurazione della coda.
-    code = 500 if result.outcome == "failed" else 200
+    # 500 sui fallimenti: Cloud Tasks ritenta secondo la configurazione della coda. Un errore
+    # che ritentare non risolve (dato non valido, budget, configurazione) chiude il task con 200.
+    code = 500 if result.outcome == "failed" and result.retry else 200
     return JSONResponse(status_code=code, content=body)

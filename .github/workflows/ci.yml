@@ -18,6 +18,11 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
+        # bynca-collettore è privato (ADR 0007): token in sola lettura, solo per questo comando
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.COLLETTORE_TOKEN }}@github.com/Bynca/bynca-collettore.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/Bynca/bynca-collettore
         run: uv sync --group dev
 
       - name: Lint with ruff
@@ -37,4 +42,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build Docker image
-        run: docker build -t egm-mini-etl:ci .
+        env:
+          COLLETTORE_TOKEN: ${{ secrets.COLLETTORE_TOKEN }}
+        run: docker build --secret id=github_token,env=COLLETTORE_TOKEN -t egm-mini-etl:ci .
+
+      - name: Il token non resta nell'immagine
+        env:
+          COLLETTORE_TOKEN: ${{ secrets.COLLETTORE_TOKEN }}
+        # "if" e non "!": con bash -e un comando negato non ferma il passo
+        run: |
+          if docker history --no-trunc egm-mini-etl:ci | grep -qF "$COLLETTORE_TOKEN"; then exit 1; fi
+          if docker run --rm -e T="$COLLETTORE_TOKEN" --entrypoint sh egm-mini-etl:ci \
+            -c 'grep -rqsF "$T" /app /etc /home'; then exit 1; fi

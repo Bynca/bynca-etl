@@ -31,6 +31,7 @@ class ExecResult:
     outcome: str  # completed | failed | skipped | duplicate
     correlation_id: str | None = None
     error: str | None = None
+    retry: bool = True  # False: errore che ritentare non risolve (ADR 0007 §9)
 
 
 def normalize_slot(slot: datetime) -> datetime:
@@ -98,7 +99,7 @@ class RunService:
             chained=chained,
             params=params or {},
         )
-        log = {"run_key": run_key, "flow": flow}
+        log = {"run_key": run_key, "flow": flow, **self.facade.campi_log(flow)}
         if not self.ledger.register(record, force=force):
             logger.info(
                 "Run già registrata: nessun nuovo task",
@@ -141,6 +142,7 @@ class RunService:
                     extra={
                         "run_key": record.run_key,
                         "flow": record.flow,
+                        **self.facade.campi_log(record.flow),
                         "event": "run.failed",
                         "error": error,
                         "error_type": "Interrotta",
@@ -167,7 +169,12 @@ class RunService:
 
     def execute(self, payload: TaskPayload, target_base_url: str | None = None) -> ExecResult:
         run_key, now = payload.run_key, self.clock()
-        log: dict[str, Any] = {"run_key": run_key, "flow": payload.flow, "task_type": payload.tipo}
+        log: dict[str, Any] = {
+            "run_key": run_key,
+            "flow": payload.flow,
+            "task_type": payload.tipo,
+            **self.facade.campi_log(payload.flow),
+        }
         record = self.ledger.get(run_key)
         if record is None:
             logger.warning(
@@ -245,7 +252,8 @@ class RunService:
                 # error_type è la colonna "causa" nella dashboard
                 extra={"event": "run.failed", "error": str(exc), "error_type": type(exc).__name__},
             )
-            return ExecResult(run_key, "failed", correlation_id, str(exc))
+            retry = getattr(exc, "retry", True)
+            return ExecResult(run_key, "failed", correlation_id, str(exc), retry)
 
         self.ledger.complete(run_key, correlation_id, self.clock())
         duration_ms = round((time.perf_counter() - start) * 1000, 2)

@@ -27,6 +27,9 @@ class FakeFacade:
     def supports(self, tipo: str) -> bool:
         return tipo == "main"
 
+    def campi_log(self, flow: str) -> dict[str, str]:
+        return {"origine": "etl", "comando": flow}
+
     def run(self, tipo: str, run_key: str, correlation_id: str, params: dict) -> None:
         self.calls.append((tipo, run_key, correlation_id))
         if self.fail_next:

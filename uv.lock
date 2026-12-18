@@ -40,6 +40,14 @@ wheels = [
 ]
 
 [[package]]
+name = "bynca-collettore"
+version = "0.1.0"
+source = { git = "https://github.com/Bynca/bynca-collettore?branch=feat%2Frun-key-etl#3905bb10b3e7281d4b5875dc01af22cae4b0e59b" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
@@ -343,6 +351,7 @@ name = "egm-mini-etl"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "bynca-collettore" },
     { name = "fastapi" },
     { name = "google-cloud-firestore" },
     { name = "google-cloud-tasks" },
@@ -362,6 +371,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "bynca-collettore", git = "https://github.com/Bynca/bynca-collettore?branch=feat%2Frun-key-etl" },
     { name = "fastapi", specifier = ">=0.130.0" },
     { name = "google-cloud-firestore", specifier = ">=2.19" },
     { name = "google-cloud-tasks", specifier = ">=2.16" },
