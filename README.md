@@ -30,6 +30,7 @@ flowchart LR
 | **bynca-etl** (questo) | lancio a orario, coda, registro delle run, archivio, caricamento, alert, monitoraggio, infrastruttura GCP in Terraform | pubblico |
 | [bynca-collettore](https://github.com/Bynca/bynca-collettore) | la raccolta: comandi brevi, file e manifest, nessun cloud ([ADR 0007](docs/adr/0007-collettore-contratto-portabilita.md)); esce in versioni ([ADR 0009](docs/adr/0009-versioni-collettore.md)) | privato |
 | [bynca-controllo](https://github.com/Bynca/bynca-controllo) | dashboard sul tuo computer e curator, leggono il monitoraggio ([ADR 0008](docs/adr/0008-controllo-e-curator.md)) | privato |
+| [bynca-fe](https://github.com/Bynca/bynca-fe) | la web app: interfaccia per EGA, Master e investitori, su Supabase | privato |
 | [vademecum-tecnico](https://github.com/Bynca/vademecum-tecnico) | come si costruisce Bynca: architettura, convenzioni, specifiche | privato |
 | [vademecum-funzionale](https://github.com/Bynca/vademecum-funzionale) | cosa fa Bynca, per chi e con quali regole | privato |
 
