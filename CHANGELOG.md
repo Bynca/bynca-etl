@@ -54,6 +54,9 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Tutte le risorse GCP da Milano (`europe-west8`) al Belgio (`europe-west1`), dove c'è Cloud Tasks (#2).
 - Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
 
+### Corretto
+- La copia del monitoraggio legge di nuovo costi, stabilità e alert da Cloud Monitoring, che prima rispondeva 403 per un'autorizzazione mancante (#84).
+
 ### Problemi noti
 - Fonti e dati simulati, finché non si collega il collettore (#41).
 - Una run fallita manda due email, "Run fallita" ed "Errori del servizio" (#4).
