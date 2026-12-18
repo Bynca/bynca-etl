@@ -11,7 +11,8 @@ Usa questa skill per codice in `src/etl/` e test in `tests/`. Le regole d'oro de
 |---|---|
 | API | `src/etl/api.py`: `POST /runs` (lancio, con `force`), `POST /tasks/{tipo}` (chiamato da Cloud Tasks) |
 | Run | `src/etl/runs/`: `service.py` lancio, esecuzione e `recupero`; `ledger.py` transizioni; `facade.py` lavoro per `tipo` (`<flusso>` poi `<flusso>-load`); `models.py` `run_key = flusso@slot` |
-| Dominio | `src/etl/domain/`: `extract.py`, `transform.py`, `simulation.py` (dati simulati, in attesa della business logic vera) |
+| Collettore | `bynca-collettore` (libreria privata, tag in `pyproject.toml`, ADR 0007 e 0009): `COMANDI_COLLETTORE` in `facade.py` dice quale flusso usa quale comando (oggi `main` → `prova`); `main-load` controlla il manifest |
+| Dominio | `src/etl/domain/`: `extract.py`, `transform.py`, `simulation.py` (dati simulati per i flussi senza un comando del collettore) |
 | Porte e adapter | `src/etl/ports.py`; `src/etl/adapters/` (Firestore, Cloud Tasks, Postgres e versioni in memoria) |
 | Orari | `src/etl/orario.py`: si salva in UTC, giorno e ora italiani solo con `ora_italiana` |
 
