@@ -48,6 +48,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Python 3.13 ovunque: immagine Docker, CI e sviluppo in locale (`.python-version`); GitHub Actions alle versioni nuove (#48, #50).
 - Deciso dove vanno i dati: file e registro su Google, dati finali nel Supabase della webapp (ADR 0005, #22).
 - Deciso che il collettore vive nel repo `bynca-collettore`, con comandi da massimo 10 minuti e un contratto che non dipende dal cloud; il suo stato fra le run sta in file, non nel database Firestore `crawler` (ADR 0007, #88).
+- Deciso un repo a parte, `bynca-controllo`, con una dashboard e un agente curator che girano solo in locale e leggono il monitoraggio su Supabase; il curator apre solo PR in bozza con bozze di ADR (ADR 0008, #90).
 - Più flussi con orari diversi, da una tabella sola (`infra/terraform/flussi.tf`); `recupero` rilancia da solo i caricamenti falliti e le run interrotte. La dashboard mostra lo stato di ogni flusso e si può filtrare su uno (#57).
 - Orari: si salva in UTC, si ragiona e si mostra in ora italiana. La dashboard dice se un guasto si è risolto da solo e perché (#53).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`; Cloud Run ha 20 minuti di tempo massimo (#2).
