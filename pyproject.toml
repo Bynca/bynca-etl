@@ -37,4 +37,4 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.uv.sources]
-bynca-collettore = { git = "https://github.com/Bynca/bynca-collettore", branch = "main" }
+bynca-collettore = { git = "https://github.com/Bynca/bynca-collettore", tag = "v0.1.0" }

@@ -42,7 +42,7 @@ wheels = [
 [[package]]
 name = "bynca-collettore"
 version = "0.1.0"
-source = { git = "https://github.com/Bynca/bynca-collettore?branch=main#2c42f0a7c3751e90b22d646a0ad0c3fcd58fa163" }
+source = { git = "https://github.com/Bynca/bynca-collettore?tag=v0.1.0#bab761b51fdecbf39ab8f6000965a6c0326a8160" }
 dependencies = [
     { name = "pydantic" },
 ]
@@ -371,7 +371,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bynca-collettore", git = "https://github.com/Bynca/bynca-collettore?branch=main" },
+    { name = "bynca-collettore", git = "https://github.com/Bynca/bynca-collettore?tag=v0.1.0" },
     { name = "fastapi", specifier = ">=0.130.0" },
     { name = "google-cloud-firestore", specifier = ">=2.19" },
     { name = "google-cloud-tasks", specifier = ">=2.16" },

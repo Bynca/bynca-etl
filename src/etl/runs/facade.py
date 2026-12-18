@@ -5,6 +5,7 @@ import logging
 import re
 from collections.abc import Iterable, Mapping
 from datetime import datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,8 @@ LOAD = "-load"  # il caricamento di un flusso si chiama <flusso>-load
 
 # Flussi che raccolgono con un comando di bynca-collettore (ADR 0007, #98); gli altri sono simulati.
 COMANDI_COLLETTORE = {"main": "prova"}
+# La versione installata, scelta dal tag in pyproject.toml (ADR 0009).
+VERSIONE_COLLETTORE = version("bynca-collettore")
 
 # PDF valido e vuoto: serve solo a provare che l'archivio conserva file binari.
 EMPTY_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
@@ -71,11 +74,15 @@ class TaskFacade:
         return tipo + LOAD
 
     def campi_log(self, flow: str) -> dict[str, str]:
-        """Origine e comando degli eventi `run.*` di una raccolta del collettore (#95, #98)."""
+        """Origine, comando e versione negli eventi `run.*` di una raccolta (#95, #98)."""
         comando = self.comandi.get(flow)
         # sempre esplicito: un lancio fatto dentro un'altra run non eredita il suo contesto
         return (
-            {"origine": "collettore", "comando": comando}
+            {
+                "origine": "collettore",
+                "comando": comando,
+                "versione_collettore": VERSIONE_COLLETTORE,
+            }
             if comando
             else {"origine": "etl", "comando": flow}
         )

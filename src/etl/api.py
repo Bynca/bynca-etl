@@ -13,7 +13,7 @@ from etl.adapters.taskqueue_memory import InMemoryTaskQueue
 from etl.config import get_settings
 from etl.logging import TRACE_FIELD, configure_logging, log_context, trace_field
 from etl.ports import DatabasePort
-from etl.runs.facade import COMANDI_COLLETTORE, TaskFacade
+from etl.runs.facade import COMANDI_COLLETTORE, VERSIONE_COLLETTORE, TaskFacade
 from etl.runs.models import TaskPayload
 from etl.runs.service import RunService
 
@@ -92,7 +92,7 @@ def health(request: Request) -> dict[str, str]:
         (files_dir / ".prova").touch()
     except OSError as exc:
         raise HTTPException(status_code=503, detail="Archivio dei file non scrivibile") from exc
-    return {"status": "ok", "env": settings.app_env}
+    return {"status": "ok", "env": settings.app_env, "collettore": VERSIONE_COLLETTORE}
 
 
 class RunRequest(BaseModel):

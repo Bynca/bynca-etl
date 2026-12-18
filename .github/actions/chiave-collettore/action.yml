@@ -1,0 +1,26 @@
+name: Chiave del collettore
+description: >-
+  Carica la deploy key in sola lettura di bynca-collettore (ADR 0009) in un agente ssh, mai su disco,
+  e fa passare git da https a ssh solo per quel repo.
+inputs:
+  chiave:
+    description: secrets.COLLETTORE_DEPLOY_KEY
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CHIAVE: ${{ inputs.chiave }}
+      run: |
+        # chiave host di github.com, da https://api.github.com/meta
+        mkdir -p ~/.ssh
+        echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+        eval "$(ssh-agent -s)" > /dev/null
+        ssh-add -q - <<< "$CHIAVE"
+        {
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
+          echo "GIT_CONFIG_COUNT=1"
+          echo "GIT_CONFIG_KEY_0=url.ssh://git@github.com/Bynca/bynca-collettore.insteadOf"
+          echo "GIT_CONFIG_VALUE_0=https://github.com/Bynca/bynca-collettore"
+        } >> "$GITHUB_ENV"

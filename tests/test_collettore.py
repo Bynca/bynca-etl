@@ -3,6 +3,7 @@
 import json
 import logging
 from datetime import UTC, datetime, timedelta
+from importlib.metadata import version
 
 import pytest
 from collettore.errori import DatoNonValido, ErroreTemporaneo
@@ -85,7 +86,15 @@ def test_gli_eventi_della_raccolta_dicono_collettore_e_comando(catena):
     finally:
         logger.removeHandler(handler)
     eventi = [e for e in righe if str(e.get("event", "")).startswith("run.")]
-    raccolta = {(e["origine"], e["comando"]) for e in eventi if e["flow"] == "main"}
-    caricamento = {(e["origine"], e["comando"]) for e in eventi if e["flow"] == "main-load"}
-    assert raccolta == {("collettore", "prova")}
-    assert caricamento == {("etl", "main-load")}
+    raccolta = {
+        (e["origine"], e["comando"], e["versione_collettore"])
+        for e in eventi
+        if e["flow"] == "main"
+    }
+    caricamento = {
+        (e["origine"], e["comando"], e.get("versione_collettore"))
+        for e in eventi
+        if e["flow"] == "main-load"
+    }
+    assert raccolta == {("collettore", "prova", version("bynca-collettore"))}
+    assert caricamento == {("etl", "main-load", None)}

@@ -83,13 +83,16 @@ jobs:
       - name: Setup gcloud
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
+      - name: Chiave del collettore
+        uses: ./.github/actions/chiave-collettore
+        with:
+          chiave: ${{ secrets.COLLETTORE_DEPLOY_KEY }}
+
       - name: Build e push immagine
         id: image
-        env:
-          COLLETTORE_TOKEN: ${{ secrets.COLLETTORE_TOKEN }}
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-          docker build --secret id=github_token,env=COLLETTORE_TOKEN -t "${IMAGE}:${SHA}" .
+          docker build --ssh default -t "${IMAGE}:${SHA}" .
           docker push "${IMAGE}:${SHA}"
           echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${SHA}")" >> "$GITHUB_OUTPUT"
 

@@ -12,7 +12,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Run in serie su Cloud Tasks e registrate su Firestore: lo stesso slot non parte due volte, `force` rilancia una run chiusa (#2).
 
 **Dati**
-- Il flusso `main` raccoglie con `bynca-collettore` (comando `prova`) e il suo caricamento controlla il manifest; solo un errore temporaneo del collettore si ritenta. La CI e il Deploy hanno bisogno del secret `COLLETTORE_TOKEN` (#98).
+- Il flusso `main` raccoglie con `bynca-collettore` (comando `prova`) e il suo caricamento controlla il manifest; solo un errore temporaneo del collettore si ritenta. Installata la versione `v0.1.0`, letta con una deploy key in sola lettura; la versione si vede in `/health` e negli eventi (#98).
 - Prova: la raccolta salva i file nell'archivio e lancia il caricamento, che scrive su Postgres. Se il database non risponde si ritenta solo il caricamento. Dati simulati (#53).
 - Archivio permanente per i file del crawler, usabile come una normale cartella (`FILES_DIR`) (#45).
 - Copia giornaliera dei database Firestore `(default)` e `crawler`, tenuta 7 giorni, con la procedura di ripristino nel runbook (#66).
