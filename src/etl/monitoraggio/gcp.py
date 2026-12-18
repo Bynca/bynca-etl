@@ -81,6 +81,7 @@ class FontiGcp:
                         "motivo": taglia(p.get("reason")),
                         "origine": p.get("origine"),
                         "comando": p.get("comando"),
+                        "versione_collettore": p.get("versione_collettore"),
                     }
                 )
             if not pagina.get("nextPageToken"):

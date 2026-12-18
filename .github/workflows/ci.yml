@@ -17,6 +17,11 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Chiave del collettore
+        uses: ./.github/actions/chiave-collettore
+        with:
+          chiave: ${{ secrets.COLLETTORE_DEPLOY_KEY }}
+
       - name: Install dependencies
         run: uv sync --group dev
 
@@ -58,5 +63,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Chiave del collettore
+        uses: ./.github/actions/chiave-collettore
+        with:
+          chiave: ${{ secrets.COLLETTORE_DEPLOY_KEY }}
+
       - name: Build Docker image
-        run: docker build -t egm-mini-etl:ci .
+        run: docker build --ssh default -t egm-mini-etl:ci .
+
+      - name: La chiave non resta nell'immagine
+        env:
+          COLLETTORE_DEPLOY_KEY: ${{ secrets.COLLETTORE_DEPLOY_KEY }}
+        # cerca una riga del corpo della chiave privata; "if" e non "!": con bash -e un comando negato non ferma il passo
+        run: |
+          T=$(sed -n 2p <<< "$COLLETTORE_DEPLOY_KEY")
+          test -n "$T"
+          if docker history --no-trunc egm-mini-etl:ci | grep -qF "$T"; then exit 1; fi
+          if docker run --rm -e T="$T" --entrypoint sh egm-mini-etl:ci \
+            -c 'grep -rqsF "$T" /app /etc /home /root /tmp'; then exit 1; fi

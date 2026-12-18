@@ -23,11 +23,13 @@ create table if not exists monitoraggio.eventi (
   motivo     text,                      -- reason dell'evento, al massimo 200 caratteri
   origine    text,                      -- etl o collettore; vuoto negli eventi prima del 18/12/2026 (#95)
   comando    text,                      -- comando del collettore, o flusso dell'ETL (#95)
+  versione_collettore text,             -- solo negli eventi del collettore, dal 18/12/2026 (ADR 0009)
   copiato    timestamptz not null       -- il giro della copia che l'ha scritto
 );
 -- colonne aggiunte dopo la creazione: le tabelle create prima del 18/12/2026 non le hanno (#95)
 alter table monitoraggio.eventi add column if not exists origine text;
 alter table monitoraggio.eventi add column if not exists comando text;
+alter table monitoraggio.eventi add column if not exists versione_collettore text;
 create index if not exists eventi_ora_idx on monitoraggio.eventi (ora);
 create index if not exists eventi_copiato_idx on monitoraggio.eventi (copiato);
 

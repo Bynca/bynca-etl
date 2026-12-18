@@ -4,6 +4,17 @@
 
 Installazione e avvio: [Avvio rapido](../README.md#avvio-rapido). Prima di ogni push: `uv run ruff check . && uv run ruff format --check . && uv run pytest -v`.
 
+## Il collettore
+
+Il flusso `main` raccoglie con il comando `prova` di [`bynca-collettore`](https://github.com/Bynca/bynca-collettore), installato come libreria ([ADR 0007](adr/0007-collettore-contratto-portabilita.md), #98). Gli altri flussi sono ancora simulati. Quale flusso usa quale comando: `COMANDI_COLLETTORE` in `src/etl/runs/facade.py`.
+
+- **Installazione in locale:** il repo è privato, quindi `uv sync` usa le credenziali git di chi ha accesso all'organizzazione Bynca (per esempio dopo `gh auth setup-git`).
+- **Quale versione:** il tag in `[tool.uv.sources]` di `pyproject.toml` (oggi `v0.1.0`), con il commit fissato in `uv.lock` ([ADR 0009](adr/0009-versioni-collettore.md)). Un merge sul collettore non entra qui da solo.
+- **Aggiornare la versione:** dopo il rilascio nel collettore (tag e release, vedi il suo README), una PR qui che cambia `tag` ed esegue `uv lock --upgrade-package bynca-collettore`, con le righe del CHANGELOG del collettore nella descrizione. Si torna indietro rimettendo il tag di prima.
+- **Quale versione gira:** `GET /health` risponde `"collettore": "X.Y.Z"`; gli eventi `run.*` delle raccolte portano `versione_collettore`.
+- **Errori:** `ErroreTemporaneo` fa rispondere 500 e Cloud Tasks ritenta; `DatoNonValido`, `BudgetSuperato` ed `ErroreConfigurazione` chiudono la run come `failed`, senza ritentare.
+- **Caricamento:** `main-load` legge `run/prova/<run_key>/manifest.json` e controlla le impronte dei file (inizio della #68); non scrive ancora nel database.
+
 ## Una run in locale
 
 Lancia una run: in locale il task gira subito, nello stesso processo (`TASK_QUEUE_BACKEND=inline`).

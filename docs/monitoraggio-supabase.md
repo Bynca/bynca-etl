@@ -20,7 +20,7 @@ Per il troubleshooting restano le dashboard e i log di GCP ([Osservabilità](oss
 
 | Tabella | Una riga per | Campi |
 |---|---|---|
-| `eventi` | evento `run.*` della cronistoria | `ora`, `run_key`, `flusso`, `evento`, `tentativo`, `durata_ms`, `error_type`, `motivo`, `origine`, `comando` (vuoti negli eventi prima del 18/12/2026) |
+| `eventi` | evento `run.*` della cronistoria | `ora`, `run_key`, `flusso`, `evento`, `tentativo`, `durata_ms`, `error_type`, `motivo`, `origine`, `comando` (vuoti negli eventi prima del 18/12/2026), `versione_collettore` (solo negli eventi del collettore) |
 | `run` | run, con l'ultimo stato | `flusso`, `slot`, `stato`, `tentativi`, `in_coda`, `iniziata`, `finita`, `durata_ms`, `ultimo_errore` |
 | `flussi` | flusso, anche quelli tolti (`attivo` falso) | `orario` (cron, ora italiana), `descrizione`, `attivo` |
 | `costi_giorno` | giorno italiano e voce | `euro_30_giorni`: la stima della [dashboard dei costi](osservabilita.md#dashboard-dei-costi) quel giorno, cioè la spesa dei 30 giorni prima |

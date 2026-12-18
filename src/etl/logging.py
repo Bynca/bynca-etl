@@ -61,6 +61,7 @@ class JsonFormatter(logging.Formatter):
             "reason",
             "origine",
             "comando",
+            "versione_collettore",
         ):
             value = getattr(record, field, None)
             if value is not None:
@@ -70,6 +71,9 @@ class JsonFormatter(logging.Formatter):
             payload.setdefault("origine", "etl")
             if "flow" in payload:
                 payload.setdefault("comando", payload["flow"])
+            if payload["origine"] != "collettore":
+                # un caricamento lanciato dentro una raccolta non eredita la versione (ADR 0009)
+                payload.pop("versione_collettore", None)
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False)

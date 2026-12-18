@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from importlib.metadata import version
 
 import pytest
 from fastapi.testclient import TestClient
@@ -155,7 +156,9 @@ def test_health_checks_that_the_file_archive_is_writable(monkeypatch, tmp_path):
     # #45
     client = TestClient(app)
     monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path / "files"))
-    assert client.get("/health").status_code == 200
+    risposta = client.get("/health")
+    assert risposta.status_code == 200
+    assert risposta.json()["collettore"] == version("bynca-collettore")  # ADR 0009
 
     (tmp_path / "occupato").write_text("un file, non una cartella")
     monkeypatch.setattr(etl.api.settings, "files_dir", str(tmp_path / "occupato"))

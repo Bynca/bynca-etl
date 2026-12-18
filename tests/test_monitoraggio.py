@@ -179,6 +179,7 @@ def test_dai_log_escono_solo_i_campi_previsti_con_il_motivo_tagliato():
             "flow": "prezzi",
             "origine": "etl",
             "comando": "prezzi",
+            "versione_collettore": "0.1.0",
             "error": "testo integrale",
             "exception": "Traceback ...",
             "reason": "r" * 500,
@@ -195,6 +196,7 @@ def test_dai_log_escono_solo_i_campi_previsti_con_il_motivo_tagliato():
     assert righe[0]["ora"] == datetime(2026, 12, 13, 10, 0, 0, 123456, tzinfo=UTC)
     assert len(righe[0]["motivo"]) == TESTO_MAX
     assert (righe[0]["origine"], righe[0]["comando"]) == ("etl", "prezzi")
+    assert righe[0]["versione_collettore"] == "0.1.0"
     assert "testo integrale" not in str(righe) and "Traceback" not in str(righe)
 
 

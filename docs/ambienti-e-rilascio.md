@@ -82,8 +82,9 @@ Pool, provider e i due account di Terraform stanno nel bootstrap e non in Terraf
 | I file | Bucket privato, lo usa solo l'account di runtime; tiene le versioni, quindi un file cancellato per errore si recupera |
 | Le dipendenze | Dependabot propone gli aggiornamenti ogni lunedì. Le action esterne sono bloccate a un commit preciso |
 | Il container | Gira con un utente senza privilegi |
+| Il collettore privato | La CI e il Deploy lo installano con una **deploy key in sola lettura** di `bynca-collettore`, la cui parte privata è il secret GitHub `COLLETTORE_DEPLOY_KEY` ([ADR 0009](adr/0009-versioni-collettore.md)). Sta solo in un agente ssh (`.github/actions/chiave-collettore`); nell'immagine entra con `docker build --ssh`, non resta in nessun layer, e la CI lo controlla. Per cambiarla: nuova chiave su `bynca-collettore` (Settings → Deploy keys), `gh secret set COLLETTORE_DEPLOY_KEY` qui e tra i secret di Dependabot, poi si toglie la vecchia |
 
-**Le PR di Dependabot** si trattano come le altre: CI verde e via libera della persona. Su quelle di Terraform il piano non compare, perché Dependabot non riceve i secret: prima del merge va lanciato in locale.
+**Le PR di Dependabot** si trattano come le altre: CI verde e via libera della persona. Su quelle di Terraform il piano non compare, perché Dependabot non riceve i secret: prima del merge va lanciato in locale. Per installare il collettore privato, `COLLETTORE_DEPLOY_KEY` sta anche tra i secret di Dependabot, altrimenti la loro CI fallisce.
 
 ## Rilascio
 
