@@ -75,7 +75,7 @@ jsonPayload.event:"run."
 Spesa oltre una soglia del budget (50, 90, 100% di 10 €/mese, creato dalla console, #9). Verifica in Fatturazione → Report, filtrando per servizio.
 
 ## Ripristino di Firestore
-Copie giornaliere dei database `(default)` (registro delle run) e `crawler` (stato del crawler e cache), tenute 7 giorni (`infra/terraform/copie.tf`, #66). Una copia si ripristina **solo in un database nuovo**: quello in uso non si tocca.
+Copie giornaliere dei database `(default)` (registro delle run) e `crawler` (stato del crawler e cache, in uscita con l'[ADR 0007](adr/0007-collettore-contratto-portabilita.md)), tenute 7 giorni (`infra/terraform/copie.tf`, #66). Una copia si ripristina **solo in un database nuovo**: quello in uso non si tocca.
 
 | Passo | Comando |
 |---|---|

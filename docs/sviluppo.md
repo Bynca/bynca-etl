@@ -54,6 +54,8 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 
 ### Modelli Gemini e cache, per il crawler
 
+> **In uscita** con l'[ADR 0007](adr/0007-collettore-contratto-portabilita.md): il collettore tiene lo stato in file, non nel database Firestore `crawler`, e oggi decide con Jev. Questa sezione descrive le risorse che ci sono ancora su TEST; si tolgono quando il collettore è collegato.
+
 Stesso codice in locale e su Google Cloud, senza file di chiavi: cambia solo l'identità.
 
 | | In locale | Su Google Cloud |

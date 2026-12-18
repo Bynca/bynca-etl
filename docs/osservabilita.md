@@ -141,7 +141,7 @@ Sostituisci `<PROJECT_ID>`.
 |---|---|
 | Esecuzioni dello Scheduler ed esito | Cloud Scheduler → job `etl-*` → Log |
 | Ultimo stato di una run, tentativi, errore | Firestore → database `(default)` → collezione `runs` |
-| Cache delle risposte dei modelli | Firestore → database `crawler` |
+| Cache delle risposte dei modelli (in uscita, [ADR 0007](adr/0007-collettore-contratto-portabilita.md)) | Firestore → database `crawler` |
 | Copie giornaliere di Firestore (7 giorni) | console Firestore, sezione dei backup; ripristino: `docs/runbook.md` |
 | Task in attesa e tentativi | Cloud Tasks → `europe-west1` → code `etl-*` |
 | Richieste, 5xx, latenza, istanze | Cloud Run → `egm-mini-etl-api` → Metriche |
