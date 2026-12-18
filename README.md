@@ -21,6 +21,7 @@ flowchart LR
 | capire cosa gira e quando, o cambiare un orario | [Flussi](docs/flussi.md) |
 | capire com'è fatto dentro | [Architettura](docs/architettura.md) |
 | vedere se va tutto bene | [Osservabilità](docs/osservabilita.md) |
+| vedere tutto in una dashboard sul mio computer, o far proporre miglioramenti al curator | [bynca-controllo](https://github.com/Bynca/bynca-controllo), privato ([ADR 0008](docs/adr/0008-controllo-e-curator.md)) |
 | costruire l'app di monitoraggio | [Monitoraggio su Supabase](docs/monitoraggio-supabase.md) |
 | **capire un'email di alert** | [Runbook](docs/runbook.md) |
 | cambiare l'infrastruttura o fare un deploy | [Ambienti e rilascio](docs/ambienti-e-rilascio.md) |
