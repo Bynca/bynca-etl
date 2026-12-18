@@ -2,6 +2,8 @@
 -- Va nel progetto Supabase DEDICATO al monitoraggio, non in quello della webapp: a mano nell'SQL Editor.
 -- Lo scrive solo il job egm-mini-etl-monitoraggio, ogni 10 minuti; l'app legge le viste.
 -- Significato dei campi: docs/monitoraggio-supabase.md.
+-- Unico script dello schema: ogni modifica si fa qui, così un ambiente nuovo (PROD) nasce con un solo passo.
+-- Su un ambiente già creato la PR indica gli `alter` da eseguire a mano.
 -- Per buttare tutto: drop schema monitoraggio cascade; drop role monitoraggio_scrittore;
 
 create schema monitoraggio;
@@ -17,6 +19,8 @@ create table monitoraggio.eventi (
   durata_ms  double precision,
   error_type text,
   motivo     text,                      -- reason dell'evento, al massimo 200 caratteri
+  origine    text,                      -- etl o collettore; vuoto negli eventi prima del 18/12/2026 (#95)
+  comando    text,                      -- comando del collettore, o flusso dell'ETL (#95)
   copiato    timestamptz not null       -- il giro della copia che l'ha scritto
 );
 create index on monitoraggio.eventi (ora);

@@ -25,6 +25,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Sette alert via email, ognuno con il link al runbook (#4).
 - Log con `run_key` e `correlation_id` su ogni riga della run, collegati alla richiesta; errori raggruppati in Error Reporting (#3, #20).
 - Campo `error_type` nei log degli errori (#5).
+- Gli eventi `run.*` e la tabella `monitoraggio.eventi` dicono da dove vengono (`origine`) e quale comando girava (`comando`), per il curator di `bynca-controllo` (#95).
 
 **Infrastruttura e rilascio**
 - Archivio pronto per il collettore: le copie delle pagine del giorno si cancellano dopo 8 giorni, il resto resta (#67).

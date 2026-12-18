@@ -79,6 +79,8 @@ class FontiGcp:
                         "durata_ms": p.get("duration_ms"),
                         "error_type": p.get("error_type"),
                         "motivo": taglia(p.get("reason")),
+                        "origine": p.get("origine"),
+                        "comando": p.get("comando"),
                     }
                 )
             if not pagina.get("nextPageToken"):

@@ -71,6 +71,8 @@ Campo `event`:
 | `run.duplicate` | WARNING | `reason=unknown_run`: task per una run che non è nel registro |
 | `run.manual` | INFO | Lancio manuale dello Scheduler: lo slot diventa l'ora attuale (#28) |
 
+Ogni evento `run.*` porta anche `origine` (`etl`, o `collettore` quando sarà collegato) e `comando` (oggi il flusso): li aggiunge il formattatore dei log, non si passano a mano. Servono al curator di `bynca-controllo` per aprire la PR nel repo giusto (ADR 0008, #95).
+
 `completed`, `failed` e `skipped` corrispondono sempre allo stato in Firestore. `run.duplicate` e `run.manual` restano fuori da metriche e alert.
 
 ### Query pronte
