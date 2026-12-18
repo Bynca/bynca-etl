@@ -1,6 +1,6 @@
 # ADR 0008 · Dashboard di controllo e agente curator, in locale e slegati dal cloud
 
-- **Stato:** proposto il 2026-12-15
+- **Stato:** accettato il 2026-12-18, approvazione su [#91](https://github.com/Bynca/bynca-etl/pull/91) (proposto il 2026-12-15)
 - **Data:** 2026-12-15
 - **Issue:** [#90](https://github.com/Bynca/bynca-etl/issues/90)
 - **Rapporto con gli altri ADR:** usa la copia del monitoraggio dell'[ADR 0006](0006-monitoraggio-su-supabase.md) come unica fonte; realizza in locale l'«app di monitoraggio» che l'ADR 0006 prevedeva. Lascia valido l'[ADR 0004](0004-osservabilita-monitoraggio.md): log, alert email e dashboard del cloud restano per il troubleshooting. Segue l'[ADR 0007](0007-collettore-contratto-portabilita.md) per il collettore.
