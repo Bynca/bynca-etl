@@ -65,9 +65,11 @@ if [ -n "$da" ]; then
   aggiornato=$(nuovo_db prova_aggiornato)
   vecchi=$(mktemp -d)
   for f in "$@"; do
-    # uno script che in <ref> non c'era ancora si salta: lo crea la versione di adesso
+    # uno script che in <ref> non c'era (o che sta fuori dal repo) si applica com'è adesso
     if git show "$da:$f" > "$vecchi/$(basename "$f")" 2>/dev/null; then
       applica "$aggiornato" "$vecchi/$(basename "$f")"
+    else
+      applica "$aggiornato" "$f"
     fi
   done
   applica "$aggiornato" "$@"
