@@ -1,6 +1,6 @@
 # ADR 0009 · Versioni del collettore: tag, accesso con deploy key e versione visibile in ogni ambiente
 
-- **Stato:** proposto il 2026-12-18
+- **Stato:** accettato il 2026-12-18, approvazione su [#100](https://github.com/Bynca/bynca-etl/pull/100)
 - **Data:** 2026-12-18
 - **Issue:** [#98](https://github.com/Bynca/bynca-etl/issues/98)
 - **Rapporto con gli altri ADR:** completa l'[ADR 0007](0007-collettore-contratto-portabilita.md) (opzione A, il collettore come libreria) su come si distribuisce e come si sceglie la versione. Prende il posto della riga dell'ADR 0007 «token in CI» con una deploy key. Il contratto del collettore non cambia.
