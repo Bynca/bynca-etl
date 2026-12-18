@@ -37,7 +37,11 @@ class FontiGcp:
         runbook: dict[str, str],
     ) -> None:
         credenziali, _ = google.auth.default(
-            scopes=["https://www.googleapis.com/auth/cloud-platform.read-only"]
+            scopes=[
+                "https://www.googleapis.com/auth/cloud-platform.read-only",  # Logging, Firestore
+                # Monitoring non accetta cloud-platform.read-only: senza questo risponde 403
+                "https://www.googleapis.com/auth/monitoring.read",
+            ]
         )
         self._http = AuthorizedSession(credenziali)
         self._firestore = firestore.Client(project=project)

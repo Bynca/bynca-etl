@@ -47,7 +47,8 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | ✅ Dashboard, 7 alert via email, errori raggruppati | [Osservabilità](docs/osservabilita.md) |
 | ✅ Dopo ogni merge, infrastruttura e applicazione si aggiornano da sole su TEST | [Ambienti e rilascio](docs/ambienti-e-rilascio.md#rilascio) |
 | ✅ Cronistoria delle run per 10 anni, archivio dei file pronto per il collettore | [Osservabilità](docs/osservabilita.md#cronistoria-delle-run), [Architettura](docs/architettura.md) |
-| 🚧 Copia giornaliera di Firestore | #66 |
+| ✅ Copia giornaliera di Firestore, ripristino provato | [Runbook](docs/runbook.md#ripristino-di-firestore) |
+| ✅ Stato delle run su Supabase ogni 10 minuti, anche senza login su GCP | [Monitoraggio su Supabase](docs/monitoraggio-supabase.md) |
 | 🚧 Fonti simulate: il collettore vero sta in [bynca-collettore](https://github.com/Bynca/bynca-collettore) e si collega dopo | [ADR 0007](docs/adr/0007-collettore-contratto-portabilita.md), #88, #41, #68, #69 |
 | 🚧 Un solo ambiente, TEST | #8, #9 |
 
@@ -61,4 +62,4 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | [0004](docs/adr/0004-osservabilita-monitoraggio.md) | Osservabilità e monitoraggio | Accettato (#19) |
 | [0005](docs/adr/0005-idempotenza-load-store-dati.md) | Persistenza su GCP, idempotenza e pubblicazione a delta verso Supabase | Accettato (#22) |
 | [0006](docs/adr/0006-monitoraggio-su-supabase.md) | Monitoraggio delle run su un Supabase dedicato | Accettato (#84) |
-| [0007](docs/adr/0007-collettore-contratto-portabilita.md) | Collettore in un repo dedicato, con un contratto che non dipende dal cloud | Proposto (#88) |
+| [0007](docs/adr/0007-collettore-contratto-portabilita.md) | Collettore in un repo dedicato, con un contratto che non dipende dal cloud | Accettato (#88) |

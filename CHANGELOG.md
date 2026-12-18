@@ -41,11 +41,13 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 **Documentazione**
 - README breve, una pagina per argomento in `docs/` e `CONTRIBUTING.md` (#5, #23).
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
+- README aggiornato con la copia di Firestore e il monitoraggio su Supabase attivi; nel runbook come chiudere un alert rimasto aperto dopo un fermo lungo (#66, #84).
 
 ### Modificato
 - Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite) e i campi rimasti senza uso; in locale si usa `POST /runs`.
 - Python 3.13 ovunque: immagine Docker, CI e sviluppo in locale (`.python-version`); GitHub Actions alle versioni nuove (#48, #50).
 - Deciso dove vanno i dati: file e registro su Google, dati finali nel Supabase della webapp (ADR 0005, #22).
+- Deciso che il collettore vive nel repo `bynca-collettore`, con comandi da massimo 10 minuti e un contratto che non dipende dal cloud; il suo stato fra le run sta in file, non nel database Firestore `crawler` (ADR 0007, #88).
 - Più flussi con orari diversi, da una tabella sola (`infra/terraform/flussi.tf`); `recupero` rilancia da solo i caricamenti falliti e le run interrotte. La dashboard mostra lo stato di ogni flusso e si può filtrare su uno (#57).
 - Orari: si salva in UTC, si ragiona e si mostra in ora italiana. La dashboard dice se un guasto si è risolto da solo e perché (#53).
 - Lo Scheduler chiama `POST /runs` invece di `POST /jobs`; Cloud Run ha 20 minuti di tempo massimo (#2).
@@ -53,6 +55,9 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Una richiesta doppia è `run.duplicate`, non più `run.skipped` (#20).
 - Tutte le risorse GCP da Milano (`europe-west8`) al Belgio (`europe-west1`), dove c'è Cloud Tasks (#2).
 - Il repository è pubblico, `Bynca/bynca-etl`, senza la storia precedente (#12).
+
+### Corretto
+- La copia del monitoraggio legge di nuovo costi, stabilità e alert da Cloud Monitoring, che prima rispondeva 403 per un'autorizzazione mancante (#84).
 
 ### Problemi noti
 - Fonti e dati simulati, finché non si collega il collettore (#41).
