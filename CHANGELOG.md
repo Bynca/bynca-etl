@@ -29,6 +29,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - Gli eventi `run.*` e la tabella `monitoraggio.eventi` dicono da dove vengono (`origine`) e quale comando girava (`comando`), per il curator di `bynca-controllo` (#95).
 
 **Infrastruttura e rilascio**
+- Script SQL idempotenti: installare o aggiornare uno schema vuol dire rieseguire lo script intero, senza `alter` a parte; la CI lo prova da zero e da `main` (#101).
 - Archivio pronto per il collettore: le copie delle pagine del giorno si cancellano dopo 8 giorni, il resto resta (#67).
 - Chiave di Gemini Decision: Cloud Run la riceve da Secret Manager (`GEMINI_API_KEY`), legata a un account senza ruoli (#64).
 - Sicurezza: GitHub blocca i push con un secret, Dependabot propone gli aggiornamenti ogni settimana, il container non gira più come amministratore, librerie aggiornate (#44).
@@ -45,6 +46,7 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - ADR 0001–0004 (#1, #17, #18, #19) e licenze dei componenti di terzi.
 - README aggiornato con la copia di Firestore e il monitoraggio su Supabase attivi; nel runbook come chiudere un alert rimasto aperto dopo un fermo lungo (#66, #84).
 - README e Osservabilità rimandano a `bynca-controllo`, la dashboard locale con il curator (#90).
+- Deciso con l'ADR 0009: il collettore esce in versioni numerate, `bynca-etl` ne installa una precisa e la versione si vede in `/health` e negli eventi (#98).
 
 ### Modificato
 - Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite) e i campi rimasti senza uso; in locale si usa `POST /runs`.
