@@ -1,0 +1,18 @@
+# Aggiunge le issue nuove alla kanban dell'organizzazione (Bynca/vademecum-tecnico#57).
+# Sul piano gratuito la regola integrata del progetto vale per un solo repository.
+name: Kanban
+
+on:
+  issues:
+    types: [opened, transferred, reopened]
+
+permissions: {}
+
+jobs:
+  aggiungi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
+        with:
+          project-url: https://github.com/orgs/Bynca/projects/1
+          github-token: ${{ secrets.KANBAN_TOKEN }}
