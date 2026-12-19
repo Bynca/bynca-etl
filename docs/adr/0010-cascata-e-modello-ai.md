@@ -1,6 +1,6 @@
 # ADR 0010 · Cascata regole → modello decisionale → modello AI, e dove si chiama il modello AI
 
-- **Stato:** proposto il 2026-12-19. Decide la persona.
+- **Stato:** accettato il 2026-12-19, approvazione su [#108](https://github.com/Bynca/bynca-etl/pull/108)
 - **Data:** 2026-12-19
 - **Issue:** [#107](https://github.com/Bynca/bynca-etl/issues/107)
 - **Rapporto con gli altri ADR:**
@@ -14,7 +14,7 @@
   2. il **modello decisionale** (Jev via TypeSafe), che sceglie fra candidati e non scrive valori nuovi;
   3. il **modello AI** (modello linguistico), solo su quello che manca, con evidenza letterale verificata dal codice.
 - Il modello decisionale funziona già. Il **modello AI resta spento** finché la persona non lo accende, con un costo approvato.
-- **Proposta:** il modello AI entra nel collettore come **interfaccia**, come l'interfaccia di decisione. L'adattatore che parla con Vertex AI sta in `bynca-etl`. Il collettore resta senza librerie Google.
+- Il modello AI entra nel collettore come **interfaccia**, come l'interfaccia di decisione. L'adattatore che parla con Vertex AI sta in `bynca-etl`. Il collettore resta senza librerie Google.
 - Su GCP **si tiene Vertex AI**. Si tolgono solo le due risorse nate per Gemini Decision, che è stato scartato.
 
 ## Contesto
@@ -37,9 +37,9 @@
 | B | **Passo separato in `bynca-etl` dopo la raccolta**: legge il manifest, completa i dati mancanti e scrive file nuovi | Il collettore non cambia | La cascata si spezza in due repo. Il caso dei documenti che si contraddicono (TEC-T13) sta nel collettore e non si può spostare. Dati e prove viaggiano due volte |
 | C | **SDK Google nel collettore** come dipendenza facoltativa | Semplice da scrivere | Va contro la regola 10 e contro la portabilità decisa dopo la sospensione del 13/12. Scartata |
 
-**Proposta: A.**
+**Scelta: A** (la persona, 2026-12-19).
 
-## Decisione proposta
+## Decisione
 
 1. **Cascata.** Regole → modello decisionale → modello AI, in quest'ordine.
    - Il modello decisionale **sceglie** (pagine, documenti, una fra le letture trovate).
@@ -54,20 +54,25 @@
    - un costo approvato dalla persona;
    - un budget GCP con allarme;
    - il tetto per run;
-   - la risposta sui documenti Pre-IPO riservati (sotto).
+   - una prova sul set di prova, campo per campo.
+
+   I documenti Pre-IPO riservati **possono** passare dal modello, che resta nel nostro progetto GCP e in Europa (la persona, 2026-12-19).
 
    Prima si accende il gancio TEC-T13, poi INF-T14, un campo alla volta. Ciascuno deve superare il suo criterio sul set di prova: accordo ≥ 95% su nomi e cariche e nessun valore senza evidenza.
-6. **Snapshot fuori dal collettore.** Il collettore consegna i dati grezzi con la prova e le fonti per blocco. Chi costruisce lo Snapshot (`bynca-etl` o la piattaforma), e con quale modello, è un ADR a parte.
-7. **GCP:**
+6. **Snapshot in `bynca-etl`.** Il collettore consegna i dati grezzi con la prova e le fonti per blocco. `bynca-etl` costruisce la bozza dello Snapshot in un passo dopo il caricamento, su Vertex AI, con tetto di spesa e log come le altre run. La web app la mostra e gestisce la validazione dell'EGA o del Master. Modello, prompt e audit trail vanno in un ADR dedicato, quando si comincia.
+7. **Comunicati.** La cascata entra in tre scelte: quali comunicati leggere a fondo, l'etichetta d'impatto (COM-T09) e se serve l'OCR. Ogni scelta si accende da sola, quando batte le sole regole sul gold di COM-T09 ([bynca-collettore#7](https://github.com/Bynca/bynca-collettore/issues/7)). La qualifica price sensitive resta quella dichiarata alla diffusione.
+8. **GCP:**
    - si tengono l'API Vertex AI, il ruolo `aiplatform.user` e la voce dei costi;
    - si tolgono, con una PR Terraform separata, il secret `gemini-api-key` e l'account `gemini-decision-test`. Il piano cancella risorse, quindi l'`apply` lo fa la persona a mano.
 
-## Domande per la persona
+## Decisioni della persona (2026-12-19)
 
-1. Va bene l'opzione A?
-2. I **documenti Pre-IPO riservati** possono passare da un modello servito nel progetto GCP? Va chiesto a chi segue i contratti con gli EGA. Finché non c'è risposta, il modello AI legge solo documenti pubblici.
-3. **Comunicati:** il modello decisionale entra nella scelta dei comunicati da leggere a fondo, nell'impatto e nella scelta dell'OCR? Va scritto in un'issue del collettore e misurato sul gold di COM-T09 contro le sole regole.
-4. **Snapshot:** quale repo lo costruisce?
+| Domanda | Risposta |
+|---|---|
+| Dove sta la chiamata al modello AI | Opzione A: interfaccia nel collettore, adattatore Vertex AI in `bynca-etl` |
+| Documenti Pre-IPO riservati verso il modello | Sì, nel nostro progetto GCP, in Europa |
+| Cascata nei comunicati | Sì, in tutte e tre le scelte: lettura a fondo, impatto, OCR |
+| Chi costruisce lo Snapshot | `bynca-etl` |
 
 ## Conseguenze
 

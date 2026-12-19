@@ -89,4 +89,4 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | [0007](docs/adr/0007-collettore-contratto-portabilita.md) | Collettore in un repo dedicato, con un contratto che non dipende dal cloud | Accettato (#88) |
 | [0008](docs/adr/0008-controllo-e-curator.md) | Dashboard di controllo e agente curator, in locale e slegati dal cloud | Accettato (#90) |
 | [0009](docs/adr/0009-versioni-collettore.md) | Versioni del collettore: tag, deploy key e versione visibile in ogni ambiente | Accettato (#98) |
-| [0010](docs/adr/0010-cascata-e-modello-ai.md) | Cascata regole → modello decisionale → modello AI, e dove si chiama il modello AI | Proposto (#107) |
+| [0010](docs/adr/0010-cascata-e-modello-ai.md) | Cascata regole → modello decisionale → modello AI, e dove si chiama il modello AI | Accettato (#107) |
