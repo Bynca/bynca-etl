@@ -51,7 +51,8 @@ Ogni PR che cambia un comportamento aggiunge **una riga** in "Non rilasciato": c
 - README con la mappa dei repository (etl, collettore, controllo, vademecum) e il diagramma con collettore e monitoraggio; `uv sync` richiede l'accesso al collettore privato (#103).
 - ADR 0007: il collettore decide con Jev via TypeSafe, Gemini Decision scartato come secondo fornitore (modifica del 18/12); skill `etl-pipeline-dev` con il collettore (#103).
 - ADR 0010: la cascata regole → modello decisionale → modello AI, con il modello AI spento finché la persona non lo accende; Snapshot in `bynca-etl`; il punto 6 dell'ADR 0007 non dice più «Gemini tolto» (#107).
-- ADR 0011 proposto: il percorso Pre-IPO passa da una coda nel database della web app a un flusso `pre-ipo` di bynca-etl, che riscrive esiti, proposte e bozza dello Snapshot; la web app non chiama l'ETL (#112).
+- ADR 0007, nota del 19/12: il contratto dei dati del collettore è `egm-collettore/2.2`; il trasformatore sta nel caricamento di bynca-etl (#69).
+- ADR 0011 di bynca-etl proposto: il percorso Pre-IPO passa da una coda nel database della web app a un flusso `pre-ipo` di bynca-etl. L'EGA crea la società e il deal in bozza; l'ETL completa con documenti, proposte, bozza dello Snapshot ed esito, senza creare; la web app non chiama l'ETL (#112).
 
 ### Modificato
 - Tolto il vecchio flusso per `docker compose` (`POST /jobs`, worker su Redis, store SQLite) e i campi rimasti senza uso; in locale si usa `POST /runs`.
