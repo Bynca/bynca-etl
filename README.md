@@ -90,3 +90,4 @@ uv run uvicorn etl.api:app --app-dir src --reload    # poi: curl localhost:8000/
 | [0008](docs/adr/0008-controllo-e-curator.md) | Dashboard di controllo e agente curator, in locale e slegati dal cloud | Accettato (#90) |
 | [0009](docs/adr/0009-versioni-collettore.md) | Versioni del collettore: tag, deploy key e versione visibile in ogni ambiente | Accettato (#98) |
 | [0010](docs/adr/0010-cascata-e-modello-ai.md) | Cascata regole → modello decisionale → modello AI, e dove si chiama il modello AI | Accettato (#107) |
+| [0011](docs/adr/0011-percorso-pre-ipo.md) | Percorso Pre-IPO: coda in Supabase, job in bynca-etl, esiti e Snapshot sul database | Proposto (#112) |
