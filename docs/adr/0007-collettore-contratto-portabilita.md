@@ -54,6 +54,8 @@
 
 ### 2. Come si incastra
 
+> **Nota del 2026-12-19, trasformatore e contratto dei dati.** Il contratto dei **dati** del collettore è `egm-collettore/2.2`, con un JSON Schema per collezione, nel collettore stesso ([bynca-collettore#14](https://github.com/Bynca/bynca-collettore/issues/14)). Il **trasformatore**, cioè il passaggio da quei file al lotto per `etl.applica_lotto` con i nomi delle colonne della web app, sta in `bynca-etl`, nel caricamento `<flusso>-load` (#69). Il collettore non conosce lo schema della web app.
+
 ```mermaid
 flowchart LR
   S[Cloud Scheduler] --> Q[Cloud Tasks<br/>etl-flusso]
