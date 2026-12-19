@@ -65,7 +65,7 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 | `DATABASE_URL` | vuoto | Secret. Indirizzo Postgres, password compresa; vuoto: database in memoria. Si salva con `tools/save_database_url.py` |
 | `MONITORAGGIO_DATABASE_URL` | vuoto | Secret, solo per il job della copia del monitoraggio: [Monitoraggio su Supabase](monitoraggio-supabase.md). Le variabili `MONITORAGGIO_*` le imposta Terraform |
 | `CRAWL4AI_API_KEY` | vuoto | Secret. Chiave di crawl4ai |
-| `GEMINI_API_KEY` | vuoto | Secret. Chiave di Gemini Decision ([sotto](#modelli-gemini-e-cache-per-il-crawler)) |
+| `GEMINI_API_KEY` | vuoto | Secret. Chiave di Gemini Decision, scartato il 18/12: si toglie ([ADR 0010](adr/0010-cascata-e-modello-ai.md)) |
 
 **Dove va cosa:**
 
@@ -80,7 +80,9 @@ Variabili lette da `src/etl/config.py`. In locale arrivano da `.env`, in Cloud R
 
 ### Modelli Gemini e cache, per il crawler
 
-> **In uscita** con l'[ADR 0007](adr/0007-collettore-contratto-portabilita.md): il collettore tiene lo stato in file, non nel database Firestore `crawler`, e oggi decide con Jev. Questa sezione descrive le risorse che ci sono ancora su TEST; si tolgono quando il collettore è collegato.
+> **Cosa resta e cosa esce.**
+> - **Restano** Vertex AI e l'identità qui sotto: servono al modello AI (adattatore in `bynca-etl`) e alla bozza dello Snapshot ([ADR 0010](adr/0010-cascata-e-modello-ai.md)).
+> - **Escono** il database Firestore `crawler`, perché il collettore tiene lo stato in file ([ADR 0007](adr/0007-collettore-contratto-portabilita.md)), e la chiave di Gemini Decision con l'account `gemini-decision-test`, perché Gemini Decision è scartato.
 
 Stesso codice in locale e su Google Cloud, senza file di chiavi: cambia solo l'identità.
 
@@ -95,7 +97,7 @@ Stesso codice in locale e su Google Cloud, senza file di chiavi: cambia solo l'i
 
 `FIRESTORE_DATABASE` va passato a mano, `firestore.Client(database=...)`: senza, si scrive in `(default)`, dove sta il registro delle run.
 
-**Chiave di Gemini Decision** (#64): serve solo a Decision, che non è su Vertex AI.
+**Chiave di Gemini Decision** (#64), da togliere (ADR 0010): serviva solo a Decision, che non è su Vertex AI.
 
 | Regola | Perché |
 |---|---|
