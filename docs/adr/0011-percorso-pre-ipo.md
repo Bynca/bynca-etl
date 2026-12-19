@@ -11,7 +11,7 @@
 
 ## In breve
 
-- **L'EGA crea la società e il deal in bozza** nella web app, con `bynca.ega_create_company`, che esiste già. Il deal in bozza non è visibile agli investitori. Poi la web app mette una **richiesta nella coda** `pre_ipo_onboarding`, con l'id del deal, e i documenti nello storage.
+- **L'EGA crea la società e il deal in bozza** nella web app, con il backend Node (`lib/data/ega-writes.ts`: `bynca.ega_create_company` per la società, poi l'inserimento in `bynca.deals`), che esiste già. Il deal in bozza non è visibile agli investitori. Poi la web app mette una **richiesta nella coda** `pre_ipo_onboarding`, con l'id del deal, e i documenti nello storage.
 - **La web app non chiama mai l'ETL.** Si parlano solo attraverso il database Supabase della web app:
   - in **ingresso**, la coda e i documenti, scritti dalla web app;
   - in **uscita**, i documenti collegati, le proposte di campo, la bozza dello Snapshot e l'esito della richiesta, scritti dall'ETL.
@@ -22,7 +22,7 @@
 
 ```mermaid
 flowchart LR
-  EGA[EGA nella web app] -->|ega_create_company| DEAL[(società + deal in bozza)]
+  EGA[EGA nella web app] -->|backend Node| DEAL[(società + deal in bozza)]
   EGA -->|richiesta con id del deal| Q[(pre_ipo_onboarding<br/>coda)]
   EGA -->|file| ST[(storage Supabase)]
   SCH[Cloud Scheduler<br/>flusso pre-ipo] --> ETL[bynca-etl]
@@ -60,7 +60,7 @@ flowchart LR
 
 1. **Confine.** Fra web app ed ETL c'è solo il database.
    - **Principio (persona, 19/12):** i flussi di gestione dell'EGA e del Master li fa interamente la web app, con il frontend React e il suo backend Node. Su GCP (collettore, OCR, ETL) si fanno, in modo disaccoppiato, analisi, integrazione, aggregazione e valutazione dei dati. Il punto d'incontro è sempre il database: web app e backend Python si parlano **in modo asincrono attraverso tabelle**.
-   - **La web app scrive:** la società e il deal in bozza (`bynca.ega_create_company`), le richieste in `pre_ipo_onboarding` e i file nel bucket dei documenti Pre-IPO.
+   - **La web app scrive:** la società e il deal in bozza (backend Node: `bynca.ega_create_company` e inserimento in `bynca.deals`), le richieste in `pre_ipo_onboarding` e i file nel bucket dei documenti Pre-IPO.
    - **L'ETL scrive:** solo attraverso le funzioni dello schema `etl`.
    - **L'ETL non chiama mai la web app.** Usa il database e, solo per scaricare i documenti, una Edge Function di Supabase che firma i link (punto 4, da dettagliare).
 2. **Flusso `pre-ipo`.**
