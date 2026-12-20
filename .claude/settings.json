@@ -10,7 +10,17 @@
       "Bash(terraform -chdir=infra/terraform validate)",
       "Bash(terraform -chdir=infra/terraform output*)",
       "Bash(gh run list *)",
-      "Bash(gh run view *)"
+      "Bash(gh run view *)",
+      "Bash(uv run pre-commit *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./.env.development)",
+      "Read(./.env.test)",
+      "Read(./.env.production)",
+      "Read(./.env.prod)"
     ]
   },
   "hooks": {
