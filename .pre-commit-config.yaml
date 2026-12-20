@@ -2,8 +2,11 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # Le skill, gli agenti e le licenze copiati da terzi restano come all'origine; i modelli delle issue hanno spazi voluti («- AC1: »).
       - id: trailing-whitespace
+        exclude: ^(\.claude/(skills|agents|THIRD_PARTY_LICENSES)/|\.github/ISSUE_TEMPLATE/)
       - id: end-of-file-fixer
+        exclude: ^(\.claude/(skills|agents|THIRD_PARTY_LICENSES)/|\.github/ISSUE_TEMPLATE/)
       - id: check-yaml
       - id: check-added-large-files
 
@@ -13,3 +16,9 @@ repos:
       - id: ruff
         args: [--fix]
       - id: ruff-format
+
+  # Blocca un commit con un token, una password o una chiave (harness comune, Bynca/vademecum-tecnico#21).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
